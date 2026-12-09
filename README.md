@@ -1,32 +1,73 @@
-# React + TypeScript + Vite
+# Lumi — Teman Baca
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Pembaca e-book yang ceria: buka PDF, EPUB, dan format lain, pantau kebiasaan membaca, dan pahami bahasa Inggris yang sulit tanpa kehilangan "rasa" aslinya. Jalan sebagai **PWA** (bisa di-install dari browser) dan **APK Android native** (Capacitor).
 
-Currently, two official plugins are available:
+## Fitur
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Rak & impor**
+- Format: EPUB, PDF (teks di-reflow + mode tampilan asli), TXT, Markdown, HTML, DOCX, FB2, CBZ (komik).
+- Seret-lepas file, atau "Buka dengan Lumi" dari sistem (PWA file handler).
+- Buku 3D yang bisa diputar, sampul otomatis bila buku tak punya sampul, koleksi bergaya rak kaca.
 
-## React Compiler
+**Membaca**
+- Mode halaman (geser seperti buku, 2 kolom di layar lebar) atau mode gulir.
+- 6 tema (Kertas, Putih, Sepia, Sage, Lilac, Malam), 4 font, ukuran/spasi/margin.
+- **Ketuk kata = arti**: arti sesuai konteks kalimat, IPA, nuansa, register, contoh.
+- Highlight 5 warna + catatan, bookmark, cari di buku, daftar isi.
+- **Mode 2 Bahasa**: terjemahan muncul di bawah tiap paragraf.
+- **Dengar**: text-to-speech dengan sorotan paragraf & halaman ikut berpindah.
+- **Suasana**: hujan, perapian, ombak, malam, brown noise — dibuat langsung oleh perangkat, tanpa internet.
+- **Mode fokus**: hanya paragraf yang sedang dibaca yang terang.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**Terjemahan yang menjaga rasa** (pilih teks → Terjemah)
+- *Rasa Asli*: menjaga nada, ritme, humor, dan register penulis, plus catatan "vibe".
+- *Inggris Mudah*: tulis ulang dalam bahasa Inggris sederhana (geser tingkat kemudahan).
+- *Jelasin*: bedah kalimat, idiom, referensi budaya, subteks.
+- *Santai* dan *Harfiah*.
 
-## Expanding the Oxlint configuration
+**Tanya Lumi** — teman ngobrol soal buku dengan **perisai anti-spoiler**: Lumi cuma tahu isi buku sampai halaman yang sudah kamu baca. Ringkasan "sejauh ini", daftar tokoh, kartu ingatan per bab.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+**Tracker**
+- Target harian, streak (hari libur di jadwal tidak memutus streak), kalender wajah bulanan, grafik 7 hari, kecepatan baca (kata/menit), sisa menit per bab.
+- **Rekap Ceritamu**: rekap membaca bergaya story.
+- **Kosakata**: kata yang disimpan diulang dengan spaced repetition (kartu balik dengan kalimat aslinya).
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+**Maskot Lumi**: matanya mengikuti jari/kursor (dan kemiringan HP), berkedip, bernapas, punya 11 ekspresi; mood harian di beranda menyarankan buku.
+
+## Kunci AI (opsional)
+
+Fitur AI memakai Claude milikmu sendiri:
+1. Buat API key di <https://console.anthropic.com> → *API Keys*.
+2. Di Lumi: **Pengaturan → Kunci AI**, tempel key, tekan *Tes koneksi*.
+
+Key hanya disimpan di perangkatmu dan dikirim langsung ke Anthropic. Tanpa key, ketuk-kata tetap jalan memakai kamus bahasa Inggris gratis.
+
+## Menjalankan
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # hasil PWA di dist/
+npm run preview
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Semua data (buku, highlight, statistik) tersimpan lokal di IndexedDB. Cadangan bisa diekspor/impor dari Pengaturan.
+
+## APK Android
+
+**Otomatis (GitHub Actions):** setiap push menjalankan workflow *Android APK*. Unduh `lumi-debug-apk` dari tab **Actions → run terakhir → Artifacts**, ekstrak, lalu install `app-debug.apk` di HP (izinkan "install dari sumber tak dikenal").
+
+**Manual** (butuh Android Studio / Android SDK + JDK 21):
+
+```bash
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+# APK: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Atau `npx cap open android` untuk membuka di Android Studio.
+
+## Teknologi
+
+Vite + React + TypeScript, vite-plugin-pwa (Workbox), Capacitor 9, IndexedDB (`idb`), pdf.js, JSZip, mammoth, Anthropic SDK (structured outputs, streaming, prompt caching).
