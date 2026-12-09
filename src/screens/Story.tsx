@@ -41,14 +41,14 @@ export default function Story() {
     const finished = books.filter((b) => b.status === 'finished').length
     const name = s.name || 'Kamu'
     return [
-      { bg: '#22B35E', shadow: '#178a46', fg: '#fff', accent: '#C6F432', pre: `${name} sudah membaca`, big: fmtDuration(total), post: 'bersama Lumi. Setiap menit dihitung ✨', shape: 'bun', body: '#C6F432', mood: 'happy' },
+      { bg: '#2F5D50', shadow: '#22463c', fg: '#fff', accent: '#C3E3AD', pre: `${name} sudah membaca`, big: fmtDuration(total), post: 'bersama Lumi. Setiap menit dihitung ✨', shape: 'bun', body: '#C3E3AD', mood: 'happy' },
       top
-        ? { bg: '#F0442E', shadow: '#b8301f', fg: '#fff', accent: '#FFD93B', pre: 'Buku yang paling bikin betah', big: top.title, post: `${fmtDuration((perBook.get(top.id) || 0) / 60)} kamu habiskan di sini`, shape: 'cloud', body: '#FF9A8A', mood: 'love', book: top }
-        : { bg: '#F0442E', shadow: '#b8301f', fg: '#fff', accent: '#FFD93B', pre: 'Rakmu menunggu', big: 'Buku pertama', post: 'Tambahkan satu, Lumi siap menemani.', shape: 'cloud', body: '#FF9A8A', mood: 'calm' },
-      { bg: '#6B4EFF', shadow: '#4a33c8', fg: '#fff', accent: '#FFD93B', pre: 'Kosakata baru', big: `${vocab.length} kata`, post: 'tersimpan dan dilatih — dari cerita yang kamu baca sendiri.', shape: 'drop', body: '#FFD93B', mood: 'star' },
-      { bg: '#FFD93B', shadow: '#d9b51c', fg: '#141414', accent: '#F05A28', pre: 'Hari terbaikmu', big: bestDay ? `${Math.round(bestDay[1])} menit` : '—', post: bestDay ? new Date(bestDay[0] + 'T00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Belum ada catatan', shape: 'mountain', body: '#22B35E', mood: 'surprised' },
-      { bg: '#FF5DB1', shadow: '#d13b8c', fg: '#141414', accent: '#fff', pre: 'Kecepatan bacamu', big: `${averageWpm(sessions)} kpm`, post: 'kata per menit. Bukan lomba, tapi keren juga ya.', shape: 'blob', body: '#FFD93B', mood: 'focus' },
-      { bg: '#3D7BFF', shadow: '#2558cc', fg: '#fff', accent: '#C6F432', pre: 'Streak terpanjang', big: `${bestStreak(byDay)} hari`, post: `${finished} buku tamat. Sampai jumpa di halaman berikutnya!`, shape: 'cloud', body: '#FFD93B', mood: 'star' },
+        ? { bg: '#7A3B2E', shadow: '#5c2b21', fg: '#fff', accent: '#F6C75E', pre: 'Buku yang paling bikin betah', big: top.title, post: `${fmtDuration((perBook.get(top.id) || 0) / 60)} kamu habiskan di sini`, shape: 'cloud', body: '#F4A08A', mood: 'love', book: top }
+        : { bg: '#7A3B2E', shadow: '#5c2b21', fg: '#fff', accent: '#F6C75E', pre: 'Rakmu menunggu', big: 'Buku pertama', post: 'Tambahkan satu, Lumi siap menemani.', shape: 'cloud', body: '#F4A08A', mood: 'calm' },
+      { bg: '#3B3270', shadow: '#2a2352', fg: '#fff', accent: '#CFC3FF', pre: 'Kosakata baru', big: `${vocab.length} kata`, post: 'tersimpan dan dilatih — dari cerita yang kamu baca sendiri.', shape: 'drop', body: '#F6C75E', mood: 'star' },
+      { bg: '#F3E3CF', shadow: '#d9c4aa', fg: '#2a211b', accent: '#C2643A', pre: 'Hari terbaikmu', big: bestDay ? `${Math.round(bestDay[1])} menit` : '—', post: bestDay ? new Date(bestDay[0] + 'T00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Belum ada catatan', shape: 'mountain', body: '#6FB08F', mood: 'surprised' },
+      { bg: '#1F2A44', shadow: '#151d30', fg: '#fff', accent: '#A9CBF5', pre: 'Kecepatan bacamu', big: `${averageWpm(sessions)} kpm`, post: 'kata per menit. Bukan lomba, tapi keren juga ya.', shape: 'blob', body: '#F6C75E', mood: 'focus' },
+      { bg: '#5A2D4E', shadow: '#43213a', fg: '#fff', accent: '#F6BCCC', pre: 'Streak terpanjang', big: `${bestStreak(byDay)} hari`, post: `${finished} buku tamat. Sampai jumpa di halaman berikutnya!`, shape: 'cloud', body: '#F6C75E', mood: 'star' },
     ]
   }, [sessions, books, vocab, s.name])
 
@@ -80,7 +80,7 @@ export default function Story() {
         </div>
         <div className="story-top">
           <span className="story-avatar">
-            <Mascot shape="blob" color="#FF8A73" mood="happy" size={28} track={false} shadow={false} bounce={false} />
+            <Mascot flat shape="blob" color="#F4A08A" mood="happy" size={28} track={false} shadow={false} bounce={false} />
           </span>
           <b>Lumi</b>
           <small>Rekap</small>
@@ -109,7 +109,7 @@ export default function Story() {
         <span className="spark s2">✦</span>
         <span className="spark s3">✦</span>
         <div className="story-mascot">
-          <Mascot shape={sl.shape} color={sl.body} mood={sl.mood} size="100%" shadow={false} />
+          <Mascot flat shape={sl.shape} color={sl.body} mood={sl.mood} size="100%" shadow={false} />
         </div>
       </div>
     </div>

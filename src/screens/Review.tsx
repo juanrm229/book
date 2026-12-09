@@ -10,10 +10,10 @@ import { Confetti } from '../components/ui'
 import type { VocabItem } from '../lib/types'
 
 const GRADES: { g: Grade; label: string; color: string; mood: MascotMood }[] = [
-  { g: 0, label: 'Lupa', color: '#FF8A73', mood: 'sad' },
-  { g: 1, label: 'Susah', color: '#FFD93B', mood: 'sweat' },
-  { g: 2, label: 'Bisa', color: '#8EC9FF', mood: 'happy' },
-  { g: 3, label: 'Gampang', color: '#C6F432', mood: 'star' },
+  { g: 0, label: 'Lupa', color: '#F4A08A', mood: 'sad' },
+  { g: 1, label: 'Susah', color: '#F6C75E', mood: 'sweat' },
+  { g: 2, label: 'Bisa', color: '#A9CBF5', mood: 'happy' },
+  { g: 3, label: 'Gampang', color: '#C3E3AD', mood: 'star' },
 ]
 
 export default function Review() {
@@ -76,15 +76,15 @@ export default function Review() {
       <div className="screen review done">
         <Confetti run={confetti} />
         <div className="review-done">
-          <Mascot shape="drop" color="#FFD93B" mood="star" size="min(70vw, 300px)" />
-          <h1 className="mega">{queue.length ? 'MANTAP! SESI SELESAI' : 'BELUM ADA YANG PERLU DIULANG'}</h1>
+          <Mascot flat shape="drop" color="#F6C75E" mood="star" size="min(52vw, 220px)" shadow={false} />
+          <h1 className="mega">{queue.length ? 'Sesi selesai. Bagus sekali.' : 'Belum ada yang perlu diulang.'}</h1>
           {queue.length > 0 && (
             <div className="done-tiles">
-              <div style={{ background: '#C6F432' }}>
+              <div style={{ background: '#C3E3AD' }}>
                 <b>{stats.good}</b>
                 <small>ingat</small>
               </div>
-              <div style={{ background: '#FF8A73' }}>
+              <div style={{ background: '#F4A08A' }}>
                 <b>{stats.again}</b>
                 <small>diulang</small>
               </div>
@@ -113,7 +113,7 @@ export default function Review() {
       </header>
 
       <div className="review-mascot">
-        <Mascot shape="mountain" color="#FFD93B" mood={mood} size={150} headband={mood === 'sweat'} />
+        <Mascot flat shape="mountain" color="#F6C75E" mood={mood} size={140} headband={mood === 'sweat'} shadow={false} />
       </div>
 
       <div className={`flash ${flipped ? 'flipped' : ''}`} onClick={() => (tap(), setFlipped(true))}>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BookmarkPlus, Copy, Heart, Lock, Send, Trash2, Volume2 } from 'lucide-react'
 import {
   AiError,
@@ -22,6 +22,8 @@ import { SOUNDSCAPES, playSoundscape, setVolume, type Soundscape } from '../../l
 import { tap } from '../../lib/native'
 import { go } from '../../lib/router'
 import { Md, Sheet, toast } from '../../components/ui'
+import { Aura } from '../../components/Aura'
+import { PHASE, usePhase } from '../../lib/phase'
 import { Mascot, type MascotMood } from '../../components/Mascot'
 import type { BookMeta, Chapter, ChatMessage, Highlight, HighlightColor, Position } from '../../lib/types'
 
@@ -800,15 +802,18 @@ export function ChapterEnd({
         ×
       </button>
       <div className="ce-mascot">
-        <Mascot shape={isLast ? 'drop' : 'cloud'} color={isLast ? '#FFD93B' : '#F05A28'} mood="star" size={170} />
+        <CeAura>
+          <Mascot flat shape={isLast ? 'drop' : 'blob'} color="#FFF4E8" mood="star" size={92} shadow={false} />
+        </CeAura>
       </div>
-      <h1 className="mega">{isLast ? 'BUKU SELESAI!' : 'BAB SELESAI!'}</h1>
-      <p className="ce-sub">{isLast ? `Kamu menamatkan ${book.title}. Luar biasa!` : title}</p>
+      <small className="eyebrow">{isLast ? 'Tamat' : 'Satu bab lagi terlewati'}</small>
+      <h1 className="ce-h">{isLast ? 'Buku selesai.' : 'Bab selesai.'}</h1>
+      <p className="ce-sub">{isLast ? `Kamu menamatkan “${book.title}”. Biarkan ceritanya mengendap sebentar.` : title}</p>
       <div className="ce-stats">
         <span>
           <b>{Math.round(minutesToday)}</b> mnt hari ini
         </span>
-        <span>{goalMet ? '🎯 Target tercapai!' : `${Math.max(0, Math.round(goal - minutesToday))} mnt lagi ke target`}</span>
+        <span>{goalMet ? 'Target hari ini tercapai' : `${Math.max(0, Math.round(goal - minutesToday))} mnt lagi ke target`}</span>
       </div>
       {!isLast && (
         <div className="ce-card">
@@ -823,7 +828,7 @@ export function ChapterEnd({
                   .finally(() => setBusy(false))
               }}
             >
-              🧠 Buat kartu ingatan bab ini
+              ✦ Buat kartu ingatan bab ini
             </button>
           )}
           {busy && <Thinking label="Merangkum bab…" />}
@@ -845,3 +850,12 @@ export function ChapterEnd({
 }
 
 export { stopSpeaking }
+
+function CeAura({ children }: { children: ReactNode }) {
+  const P = PHASE[usePhase()]
+  return (
+    <Aura colors={P.aura} size={220} energy={0.45} line="rgba(255,255,255,.7)">
+      {children}
+    </Aura>
+  )
+}

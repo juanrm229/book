@@ -15,17 +15,8 @@ export const PALETTE = {
   coral: '#FF8A73',
 }
 
-export const BLOCK_COLORS = [
-  PALETTE.orange,
-  PALETTE.green,
-  PALETTE.blue,
-  PALETTE.purple,
-  PALETTE.yellow,
-  PALETTE.hotpink,
-  PALETTE.coral,
-  PALETTE.mint,
-  PALETTE.sky,
-]
+/** calm, illustration-friendly tones for generated covers & collections */
+export const BLOCK_COLORS = ['#F2895B', '#6FB08F', '#6F8FE8', '#9C86D9', '#F0BC5E', '#E98FA7', '#F4A08A', '#5FAFB0', '#8DB8E8']
 
 export function colorFromString(s: string) {
   let h = 0

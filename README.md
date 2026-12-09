@@ -1,6 +1,15 @@
 # Lumi — Teman Baca
 
-Pembaca e-book yang ceria: buka PDF, EPUB, dan format lain, pantau kebiasaan membaca, dan pahami bahasa Inggris yang sulit tanpa kehilangan "rasa" aslinya. Jalan sebagai **PWA** (bisa di-install dari browser) dan **APK Android native** (Capacitor).
+Pembaca e-book yang tenang: buka PDF, EPUB, dan format lain, pantau kebiasaan membaca, dan pahami bahasa Inggris yang sulit tanpa kehilangan "rasa" aslinya. Jalan sebagai **PWA** (bisa di-install dari browser) dan **APK Android native** (Capacitor).
+
+## Desain: Lumi Calm
+
+Perpaduan kehangatan ilustrasi yang ramah (ala Headspace), ketenangan refleksi dengan huruf serif dan kutipan (ala Stoic), dan orb generatif yang hidup (ala Endel).
+
+- **Mengikuti cahaya hari**: tampilan berganti otomatis antara *pagi* (krem hangat), *siang* (terang lembut), *sore* (senja ungu), dan *malam* (gelap pekat). Bisa dikunci Terang/Gelap di Pengaturan → Tampilan.
+- **Aura**: orb generatif dari gumpalan warna yang bergerak dan cincin garis yang mengalir. Bernapas, condong ke arah jarimu, dan menjadi pemandu napas 4-2-6 saat perkenalan.
+- **Sesi baca**: pilih 5/10/20/30 menit di beranda. Cincin kecil di pojok reader terisi seiring waktu baca aktif (diam lama tidak dihitung). Saat sesi selesai, Lumi menanyakan satu pertanyaan refleksi, dan jawabanmu muncul lagi di beranda sebagai *Refleksimu*.
+- **Check-in suasana hati** dan **kartu renungan** yang diambil dari sorotanmu sendiri (atau kutipan Stoik bila belum ada).
 
 ## Fitur
 
@@ -32,7 +41,7 @@ Pembaca e-book yang ceria: buka PDF, EPUB, dan format lain, pantau kebiasaan mem
 - **Rekap Ceritamu**: rekap membaca bergaya story.
 - **Kosakata**: kata yang disimpan diulang dengan spaced repetition (kartu balik dengan kalimat aslinya).
 
-**Maskot Lumi** — makhluk clay 3D yang hidup:
+**Maskot Lumi** — kini bergaya ilustrasi datar yang lembut, tapi tetap hidup:
 - Kepalanya menoleh dan badannya condong ke jarimu (atau ke arah HP dimiringkan). Tiap mata membidik sendiri, jadi matanya juling kalau jarimu terlalu dekat, dan pupilnya membesar saat kamu mendekat.
 - Punya kelopak mata dan alis, berkedip, bernapas, dan memiliki 12 ekspresi.
 - Ketuk → memantul, melambai, dan memunculkan hati/bintang. **Usap** → jatuh cinta 🥰. **Guncang HP** → pusing 😵. Didiamkan lama → tertidur, lalu kaget saat kamu kembali.

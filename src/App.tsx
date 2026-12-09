@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { BarChart3, BookOpen, Home as HomeIcon, Languages, Plus } from 'lucide-react'
 import { go, useRoute, type Route } from './lib/router'
 import { useSettings } from './lib/store'
+import { usePhase } from './lib/phase'
 import { tap } from './lib/native'
 import { ImporterHost, openImporter } from './components/Importer'
 import { Toasts } from './components/ui'
@@ -39,7 +40,7 @@ function BottomNav({ active }: { active: Route['name'] }) {
           openImporter()
         }}
       >
-        <Plus size={30} strokeWidth={3} />
+        <Plus size={26} strokeWidth={2.6} />
       </button>
       {TABS.slice(2).map((t) => (
         <NavBtn key={t.route} t={t} active={active === t.route} />
@@ -53,12 +54,14 @@ function NavBtn({ t, active }: { t: (typeof TABS)[number]; active: boolean }) {
   return (
     <button
       className={`nav-btn ${active ? 'active' : ''}`}
+      aria-label={t.label}
+      aria-current={active ? 'page' : undefined}
       onClick={() => {
         tap()
         go(t.path)
       }}
     >
-      <Icon size={22} strokeWidth={2.4} />
+      <Icon size={21} strokeWidth={active ? 2.4 : 1.9} />
       <span>{t.label}</span>
     </button>
   )
@@ -67,7 +70,7 @@ function NavBtn({ t, active }: { t: (typeof TABS)[number]; active: boolean }) {
 function Loading() {
   return (
     <div className="screen-loading">
-      <Mascot shape="blob" color="#FFD93B" mood="think" size={120} />
+      <Mascot flat shape="blob" color="#FFC94A" mood="think" size={110} shadow={false} />
     </div>
   )
 }
@@ -75,6 +78,7 @@ function Loading() {
 export default function App() {
   const route = useRoute()
   const settings = useSettings()
+  usePhase(true)
 
   useEffect(() => {
     window.scrollTo(0, 0)

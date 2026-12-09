@@ -1031,23 +1031,24 @@ mark.hl.pulse {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: var(--orange);
-  color: #fff;
+  background: radial-gradient(90% 50% at 50% 0%, color-mix(in srgb, var(--r-accent) 22%, transparent), transparent 70%), var(--r-bg);
+  color: var(--r-fg);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: calc(40px + var(--safe-top)) 22px calc(28px + var(--safe-bot));
-  gap: 12px;
-  animation: ce-in 0.5s var(--spring);
+  padding: calc(30px + var(--safe-top)) 22px calc(28px + var(--safe-bot));
+  gap: 10px;
+  animation: ce-in 0.7s var(--ease);
   overflow-y: auto;
 }
-.chapter-end.is-last {
-  background: var(--purple);
+.chapter-end .eyebrow {
+  color: var(--r-muted);
 }
 @keyframes ce-in {
   from {
-    transform: translateY(100%);
+    opacity: 0;
+    transform: translateY(24px);
   }
 }
 .ce-close {
@@ -1056,37 +1057,48 @@ mark.hl.pulse {
   right: 16px;
   width: 44px;
   height: 44px;
-  font-size: 2rem;
+  font-size: 1.8rem;
   line-height: 1;
+  color: var(--r-muted);
+}
+.ce-h {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 2.3rem;
+  letter-spacing: -0.02em;
 }
 .ce-sub {
-  font-weight: 700;
+  font-family: var(--serif);
+  font-style: italic;
   font-size: 1.05rem;
-  max-width: 30ch;
+  color: var(--r-muted);
+  max-width: 32ch;
 }
 .ce-stats {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
   justify-content: center;
+  margin: 8px 0;
 }
 .ce-stats span {
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--r-fg) 7%, transparent);
   border-radius: 99px;
   padding: 8px 14px;
-  font-weight: 700;
-  font-size: 0.88rem;
+  font-weight: 600;
+  font-size: 0.86rem;
 }
 .ce-card {
   width: 100%;
   max-width: 440px;
-  background: rgba(255, 255, 255, 0.95);
-  color: var(--ink);
+  background: var(--surface);
+  color: var(--ink-fixed);
   border-radius: 24px;
-  padding: 14px;
+  padding: 16px;
   min-height: 60px;
   display: grid;
   place-items: center;
+  box-shadow: var(--shadow);
 }
 .ce-points {
   text-align: left;
@@ -1095,13 +1107,16 @@ mark.hl.pulse {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-weight: 600;
+  font-family: var(--serif);
+  line-height: 1.5;
 }
 .chapter-end .pill-btn {
-  background: #fff;
-  color: var(--ink);
   margin-top: auto;
   max-width: 100%;
+}
+.theme-night .chapter-end .ce-card {
+  background: #1c1c1c;
+  color: var(--r-fg);
 }
 
 /* original PDF */
@@ -1225,4 +1240,96 @@ mark.hl.pulse {
 .theme-night .r-turn {
   mix-blend-mode: normal;
   background: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.25) 55%, rgba(255, 255, 255, 0.08) 66%, transparent 100%);
+}
+
+/* ---------------------------- reading session ---------------------------- */
+.session-ring {
+  position: absolute;
+  top: calc(12px + var(--safe-top));
+  right: 14px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 6px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--r-fg);
+  background: color-mix(in srgb, var(--r-bg) 70%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--r-fg) 10%, transparent);
+  opacity: 0.62;
+  transition: opacity 0.4s;
+  pointer-events: none;
+  animation: ring-in 0.8s var(--ease, ease) both;
+}
+.session-ring svg {
+  color: var(--r-accent);
+}
+.session-ring.done {
+  opacity: 1;
+}
+.chrome-on .session-ring {
+  opacity: 0;
+}
+@keyframes ring-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.session-sheet .sheet-body {
+  padding-top: 0;
+}
+.se {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 4px 10px;
+}
+.se-h {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+.se-sub {
+  color: var(--muted);
+  margin-top: 6px;
+}
+.se-prompt {
+  display: block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.15rem;
+  line-height: 1.4;
+  margin: 26px 0 12px;
+  max-width: 30ch;
+}
+.se-input {
+  width: 100%;
+  border-radius: 20px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  padding: 14px 16px;
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.se-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.se-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
 }

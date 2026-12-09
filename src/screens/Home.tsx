@@ -1,27 +1,38 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
-import { ChevronRight, Play, Settings as Cog, Sparkles } from 'lucide-react'
-import { Books, Sessions, Vocab } from '../lib/db'
+import { useEffect, useMemo, useState } from 'react'
+import { ChevronRight, Play, Settings as Cog } from 'lucide-react'
+import { Books, Highlights, Sessions, Vocab } from '../lib/db'
 import { setSettings, useLive, useSettings, type Mood } from '../lib/store'
 import { go } from '../lib/router'
 import { averageWpm, computeStreak, dayKey, fmtDuration, minutesByDay, minutesFor } from '../lib/stats'
-import { Mascot, type MascotMood, type MascotShape } from '../components/Mascot'
-import { Book3D, Cover } from '../components/Book3D'
+import { PHASE, usePhase } from '../lib/phase'
+import { Mascot, type MascotMood } from '../components/Mascot'
+import { Aura } from '../components/Aura'
+import { Cover } from '../components/Book3D'
 import { ProgressRing } from '../components/ui'
 import { addSampleBook, openImporter } from '../components/Importer'
 import type { BookMeta } from '../lib/types'
+import { latestReflection } from '../lib/reflections'
 import { tap } from '../lib/native'
 
-export const MOODS: Record<
-  Mood,
-  { label: string; emoji: string; bg: string; fg: string; body: string; shape: MascotShape; face: MascotMood; headline: string; hint: string; headband?: boolean }
-> = {
-  santai: { emoji: '☕', label: 'Santai', bg: '#F7A8D8', fg: '#141414', body: '#F05A28', shape: 'cloud', face: 'happy', headline: 'SANTAI DULU, BACA PELAN-PELAN', hint: 'Nyalakan suara perapian, seduh teh. Satu bab saja sudah cukup.' },
-  penasaran: { emoji: '🔍', label: 'Penasaran', bg: '#FFD93B', fg: '#141414', body: '#22B35E', shape: 'mountain', face: 'surprised', headline: 'PENASARAN? AYO GALI!', hint: 'Tap kata yang aneh, tanya Lumi apa saja soal ceritanya.' },
-  fokus: { emoji: '🎯', label: 'Fokus', bg: '#3D7BFF', fg: '#ffffff', body: '#FFD93B', shape: 'bun', face: 'focus', headline: 'MODE FOKUS: ON', hint: 'Mode fokus + suara cokelat. Notifikasi? Nanti saja.' },
-  ngantuk: { emoji: '😴', label: 'Ngantuk', bg: '#6B4EFF', fg: '#ffffff', body: '#8EC9FF', shape: 'blob', face: 'sleepy', headline: 'BACA SEBELUM TIDUR?', hint: 'Tema malam & suara hujan. Lumi ingatkan posisi terakhirmu.' },
-  galau: { emoji: '🌧️', label: 'Galau', bg: '#8EC9FF', fg: '#141414', body: '#6B4EFF', shape: 'drop', face: 'sad', headline: 'GALAU? BUKU NGERTI KOK', hint: 'Kadang cerita orang lain bikin hati lebih ringan.' },
-  petualang: { emoji: '🗺️', label: 'Petualang', bg: '#22B35E', fg: '#ffffff', body: '#FFD93B', shape: 'mountain', face: 'star', headline: 'SIAP PETUALANGAN BARU!', hint: 'Mulai buku yang belum pernah kamu buka.', headband: true },
+export const MOODS: Record<Mood, { label: string; emoji: string; face: MascotMood; hint: string; energy: number }> = {
+  santai: { emoji: '☕', label: 'Santai', face: 'happy', energy: 0.35, hint: 'Seduh teh, nyalakan suara perapian. Satu bab saja sudah cukup.' },
+  penasaran: { emoji: '🔍', label: 'Penasaran', face: 'surprised', energy: 0.65, hint: 'Ketuk kata yang asing, tanya Lumi apa saja soal ceritanya.' },
+  fokus: { emoji: '🎯', label: 'Fokus', face: 'focus', energy: 0.2, hint: 'Mode fokus dan suara cokelat. Notifikasi bisa menunggu.' },
+  ngantuk: { emoji: '🌙', label: 'Ngantuk', face: 'sleepy', energy: 0.1, hint: 'Tema malam dan suara hujan. Lumi ingat halaman terakhirmu.' },
+  galau: { emoji: '🌧️', label: 'Galau', face: 'sad', energy: 0.3, hint: 'Kadang cerita orang lain membuat hati terasa lebih ringan.' },
+  petualang: { emoji: '🧭', label: 'Petualang', face: 'star', energy: 0.85, hint: 'Buka buku yang belum pernah kamu sentuh.' },
 }
+
+/** short reflections for the quiet card; shown when you have no highlights yet */
+const QUOTES: { text: string; by: string }[] = [
+  { text: 'Jiwa akan diwarnai oleh pikiran-pikirannya.', by: 'Marcus Aurelius, Meditasi 5.16' },
+  { text: 'Selagi kita menunda, hidup berlalu begitu saja.', by: 'Seneca, Surat 1' },
+  { text: 'Bukan karena sesuatu itu sulit kita tak berani; karena kita tak berani, sesuatu jadi sulit.', by: 'Seneca, Surat 104' },
+  { text: 'Yang mengganggu manusia bukan peristiwanya, melainkan pendapat mereka tentang peristiwa itu.', by: 'Epiktetos, Enchiridion 5' },
+  { text: 'Berada di mana-mana berarti tidak berada di mana pun.', by: 'Seneca, Surat 2' },
+]
+
+const DURS = [5, 10, 20, 30]
 
 /** Types a line out letter by letter (Lumi "speaks" while it types) */
 function useTypewriter(text: string) {
@@ -34,7 +45,7 @@ function useTypewriter(text: string) {
       i += 1
       setN(i)
       if (i >= text.length) clearInterval(t)
-    }, 32)
+    }, 34)
     return () => clearInterval(t)
   }, [text])
   return { shown: text.slice(0, n), typing: n < text.length }
@@ -47,7 +58,7 @@ function suggest(mood: Mood, books: BookMeta[]): BookMeta | undefined {
     case 'fokus':
       return [...reading].sort((a, b) => b.progress - a.progress)[0] || fresh[0]
     case 'petualang':
-      return fresh[Math.floor(Math.random() * fresh.length)] || reading[0]
+      return fresh[new Date().getDate() % Math.max(1, fresh.length)] || reading[0]
     case 'penasaran':
       return [...reading, ...fresh].sort((a, b) => (b.difficulty || 0) - (a.difficulty || 0))[0]
     default:
@@ -57,13 +68,16 @@ function suggest(mood: Mood, books: BookMeta[]): BookMeta | undefined {
 
 export default function Home() {
   const s = useSettings()
+  const phase = usePhase()
+  const P = PHASE[phase]
   const books = useLive(() => Books.all(), ['books']) || []
   const sessions = useLive(() => Sessions.all(), ['sessions']) || []
   const vocab = useLive(() => Vocab.all(), ['vocab']) || []
+  const highlights = useLive(() => Highlights.all(), ['highlights']) || []
 
   const today = dayKey()
   const mood: Mood | undefined = s.moodDate === today ? s.mood : undefined
-  const md = MOODS[mood || 'santai']
+  const md = mood ? MOODS[mood] : undefined
   const byDay = useMemo(() => minutesByDay(sessions), [sessions])
   const todayMin = byDay.get(today) || 0
   const streak = computeStreak(byDay, s.schedule)
@@ -78,181 +92,132 @@ export default function Home() {
     return out
   }, [byDay])
 
-  const current = [...books].filter((b) => b.status === 'reading').sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0))[0]
+  const reading = books.filter((b) => b.status === 'reading').sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0))
   const pick = mood ? suggest(mood, books) : undefined
-  const upNext = books.filter((b) => b.id !== current?.id && b.status !== 'finished').sort((a, b) => (b.lastOpenedAt || b.addedAt) - (a.lastOpenedAt || a.addedAt)).slice(0, 10)
-  const hour = new Date().getHours()
-  const greet = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 19 ? 'Sore' : 'Malam'
+  // the book for today's session: what the mood suggests, else what you were reading, else the newest
+  const focus = pick || reading[0] || [...books].sort((a, b) => b.addedAt - a.addedAt).find((b) => b.status !== 'finished')
+  const upNext = books.filter((b) => b.id !== focus?.id && b.status !== 'finished').sort((a, b) => (b.lastOpenedAt || b.addedAt) - (a.lastOpenedAt || a.addedAt)).slice(0, 10)
   const dateStr = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })
-  const leftInBook = current ? minutesFor((1 - current.progress) * current.totalChars, wpm) : 0
+  const leftInBook = focus ? minutesFor((1 - focus.progress) * focus.totalChars, wpm) : 0
 
-  // what Lumi wants to tell you right now, most urgent first
-  const scheduledToday = s.schedule[(new Date().getDay() + 6) % 7]
+  const [dur, setDur] = useState(() => {
+    const v = Number(localStorage.getItem('lumi.sessionDur'))
+    return DURS.includes(v) ? v : 10
+  })
+  const start = () => {
+    if (!focus) return
+    tap('medium')
+    localStorage.setItem('lumi.sessionDur', String(dur))
+    go(`read/${focus.id}?session=${dur}`)
+  }
+
+  // the quiet card: one of your own highlights (a new one each day), else a stoic line
+  const quote = useMemo(() => {
+    const day = Math.floor(Date.now() / 864e5)
+    const ref = latestReflection()
+    if (ref) return { text: ref.text, by: `${ref.bookTitle} · ${ref.prompt.replace(/\?$/, '')}`, mine: false, own: true, bookId: ref.bookId, hl: '' }
+    const mine = highlights.filter((h) => h.text.length > 24 && h.text.length < 240)
+    if (mine.length) {
+      const h = mine[day % mine.length]
+      const b = books.find((x) => x.id === h.bookId)
+      return { text: h.text.trim(), by: b ? `${b.title}${b.author ? ', ' + b.author : ''}` : 'Sorotanmu', mine: true, own: false, bookId: h.bookId, hl: h.id }
+    }
+    return { ...QUOTES[day % QUOTES.length], mine: false, own: false, bookId: '', hl: '' }
+  }, [highlights, books])
+
+  // what Lumi wants to tell you right now, most relevant first
   const lines = useMemo(() => {
     const out: string[] = []
     const nm = s.name ? `, ${s.name}` : ''
-    if (mood) out.push(md.hint)
-    if (todayMin >= s.dailyGoal) out.push(`Target hari ini beres${nm}! Aku bangga banget 🎉`)
-    else if (streak > 0 && scheduledToday && todayMin === 0 && hour >= 17) out.push(`Streak ${streak} harimu nungguin! 5 menit aja yuk 🔥`)
-    if (!books.length) out.push('Kasih aku buku dong... aku lapar 📚')
-    if (current && current.progress > 0.6) out.push(`Tinggal ±${fmtDuration(leftInBook)} lagi buat namatin “${current.title}”!`)
-    if (due) out.push(`${due} kata lagi kangen kamu. Ulang sebentar?`)
-    if (hour >= 22 || hour < 4) out.push('Udah malam... satu bab, terus tidur ya 🌙')
-    else if (current) out.push(`Lanjut “${current.title}”? Aku ingat halamanmu kok.`)
-    if (!mood) out.push('Pilih mood di bawah, nanti aku carikan bacaan yang pas ✨')
-    out.push(
-      'Usap aku pelan-pelan deh 🥰',
-      'Tap kata apa pun di buku, aku kasih artinya sesuai konteks.',
-      'Pilih kalimat → Terjemah → “Rasa Asli”. Gaya penulisnya tetap kerasa!',
-      'Coba guncang HP-mu... eh, jangan keras-keras 😵',
-      'Kalimat ruwet? Cari tanda ✦ di pinggir paragraf.',
-    )
+    if (md) out.push(md.hint)
+    if (todayMin >= s.dailyGoal) out.push(`Target hari ini sudah tercapai${nm}. Pelan-pelan saja sekarang.`)
+    if (!books.length) out.push('Rakku masih kosong. Mau kita mulai dari satu buku?')
+    if (focus && focus.progress > 0.6) out.push(`Tinggal ±${fmtDuration(leftInBook)} lagi menuju akhir “${focus.title}”.`)
+    if (due) out.push(`${due} kata menunggu diulang. Sebentar saja.`)
+    if (phase === 'night') out.push('Redupkan lampu. Satu bab, lalu tidur ya.')
+    out.push('Tarik napas. Kita baca pelan-pelan hari ini.', 'Ketuk kata apa pun di buku, aku jelaskan artinya sesuai konteks.', 'Kalimat ruwet? Cari tanda ✦ di pinggir paragraf.')
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [books.length, current?.id, due, todayMin, streak, s.name, mood])
+  }, [books.length, focus?.id, due, todayMin, s.name, mood, phase])
   const [line, setLine] = useState(0)
   useEffect(() => setLine(0), [mood])
   const say = useTypewriter(lines[line % lines.length] || '')
 
-  // mood switch = a circle of new colour spills out from the chip you tapped
-  const stageRef = useRef<HTMLElement>(null)
-  const [bg, setBg] = useState(md.bg)
-  const [spill, setSpill] = useState<{ x: number; y: number; bg: string; k: number } | null>(null)
-  useEffect(() => {
-    if (!spill) setBg(md.bg)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [md.bg])
-  const pickMood = (k: Mood, e: MouseEvent) => {
+  const pickMood = (k: Mood) => {
     tap('medium')
-    if (k === mood) return
-    const r = stageRef.current!.getBoundingClientRect()
-    setSpill({ x: e.clientX - r.left, y: e.clientY - r.top, bg: MOODS[k].bg, k: Date.now() })
-    window.setTimeout(() => setSettings({ mood: k, moodDate: today }), 260)
-    window.setTimeout(() => {
-      setBg(MOODS[k].bg)
-      setSpill(null)
-    }, 720)
+    setSettings(k === mood ? { mood: undefined, moodDate: undefined } : { mood: k, moodDate: today })
   }
-
-  // the stage gently parallaxes as you scroll
-  useEffect(() => {
-    let raf = 0
-    const on = () => {
-      if (raf) return
-      raf = requestAnimationFrame(() => {
-        raf = 0
-        stageRef.current?.style.setProperty('--sy', String(Math.min(400, window.scrollY)))
-      })
-    }
-    window.addEventListener('scroll', on, { passive: true })
-    return () => window.removeEventListener('scroll', on)
-  }, [])
 
   return (
     <div className="screen home">
-      <header className="home-top">
-        <div className="home-hello">
-          <small>{dateStr}</small>
-          <h2>
-            {greet}
-            {s.name ? `, ${s.name}` : ''} <span className="wave">👋</span>
-          </h2>
-        </div>
-        <button className="round-btn clay-white" onClick={() => go('settings')} aria-label="Pengaturan">
-          <Cog size={22} />
+      <header className="h-top">
+        <small className="eyebrow">{dateStr}</small>
+        <button className="round-btn" onClick={() => go('settings')} aria-label="Pengaturan">
+          <Cog size={20} />
         </button>
       </header>
+      <h1 className="h-greet">
+        {P.greet}
+        {s.name ? `, ${s.name}` : ''}.
+      </h1>
+      <p className="h-line">{P.line}</p>
 
-      <section className={`stage ${md.fg === '#ffffff' ? 'on-dark' : ''}`} ref={stageRef} style={{ background: bg, color: md.fg }}>
-        {spill && <div className="stage-spill" key={spill.k} style={{ ['--x' as string]: `${spill.x}px`, ['--y' as string]: `${spill.y}px`, background: spill.bg }} />}
-        <div className="stage-scene">
-          <div className="stage-sun" />
-          <span className="spark" style={{ left: '62%', top: '44%' }}>✦</span>
-          <span className="spark" style={{ left: '12%', top: '52%', fontSize: 14, animationDelay: '1.1s' }}>✦</span>
-          <span className="spark" style={{ left: '86%', top: '12%', fontSize: 16, animationDelay: '2s' }}>✦</span>
-          <h1 className="mega stage-title" key={`t${mood}`}>
-            {mood ? md.headline : 'LAGI MOOD APA HARI INI?'}
-          </h1>
-          <div className={`lumi-bubble ${say.typing ? 'typing' : ''}`} key={`${mood}-${line}`} onClick={() => setLine((l) => l + 1)}>
-            {say.shown}
-            <span className="caret" />
-          </div>
-          <div className="stage-mascot" key={`m${mood}`}>
+      <section className="ritual">
+        <div className="ritual-orb">
+          <Aura colors={P.aura} size="min(66vw, 290px)" energy={md?.energy ?? 0.4} line={P.dark ? 'rgba(255,255,255,.42)' : 'rgba(255,255,255,.75)'}>
             <Mascot
-              shape={md.shape}
-              color={md.body}
-              mood={mood ? md.face : 'calm'}
-              size="min(64vw, 290px)"
-              headband={md.headband}
+              flat
+              shape="blob"
+              color="#FFF4E8"
+              mood={md?.face || 'calm'}
+              size="min(30vw, 128px)"
               shadow={false}
               talking={say.typing}
               nap
               onTap={() => setLine((l) => l + 1)}
             />
-          </div>
+          </Aura>
+          <button className={`lumi-say ${say.typing ? 'typing' : ''}`} key={`${mood}-${line}`} onClick={() => setLine((l) => l + 1)}>
+            {say.shown}
+            <span className="caret" />
+          </button>
         </div>
-        <div className="stage-tray">
-          <div className="mood-chips">
-            {(Object.keys(MOODS) as Mood[]).map((k) => (
-              <button key={k} className={`mood-chip ${mood === k ? 'active' : ''}`} onClick={(e) => pickMood(k, e)}>
-                <span>{MOODS[k].emoji}</span>
-                {MOODS[k].label}
-              </button>
-            ))}
-          </div>
-          {mood && pick && (
-            <button className="hero-pick" onClick={() => go(`book/${pick.id}`)}>
-              <Cover book={pick} className="hero-pick-cover" />
-              <div>
-                <small>Lumi pilihkan buat mood ini</small>
-                <b>{pick.title}</b>
-              </div>
-              <span className="hero-pick-go">
-                <Sparkles size={18} />
-              </span>
-            </button>
-          )}
-        </div>
-      </section>
 
-      <div className="home-body">
-        {current ? (
-          <section className="now-card" onClick={() => go(`book/${current.id}`)}>
-            <div className="now-book">
-              <Book3D book={current} width={84} angle={-26} interactive={false} />
-            </div>
-            <div className="now-info">
-              <small className="eyebrow">Lanjut baca</small>
-              <h3>{current.title}</h3>
-              <p>{current.author}</p>
-              <div className="now-progress">
-                <b>{Math.round(current.progress * 100)}%</b>
-                <span>±{fmtDuration(leftInBook)} lagi</span>
+        {focus ? (
+          <div className="ritual-panel">
+            <button className="rp-book" onClick={() => go(`book/${focus.id}`)}>
+              <Cover book={focus} className="rp-cover" />
+              <div className="rp-info">
+                <small className="eyebrow">{pick && mood ? 'Cocok untuk suasanamu' : focus.progress > 0 ? 'Lanjutkan' : 'Mulai baru'}</small>
+                <b>{focus.title}</b>
+                <span>
+                  {focus.progress > 0 ? `${Math.round(focus.progress * 100)}% · ±${fmtDuration(leftInBook)} lagi` : focus.author || 'Siap dibaca'}
+                </span>
               </div>
-              <div className="bar">
-                <i style={{ width: `${Math.max(3, current.progress * 100)}%` }} />
-              </div>
-            </div>
-            <button
-              className="play-btn accent"
-              onClick={(e) => {
-                e.stopPropagation()
-                tap('medium')
-                go(`read/${current.id}`)
-              }}
-              aria-label="Baca"
-            >
-              <Play size={24} fill="currentColor" />
+              <ChevronRight size={18} />
             </button>
-          </section>
-        ) : books.length === 0 ? (
-          <section className="empty-stage">
-            <div className="empty-art">
-              <Mascot shape="bun" color="#C9B6FF" mood="sad" size={120} />
+            {focus.progress > 0 && (
+              <div className="bar thin">
+                <i style={{ width: `${Math.max(3, focus.progress * 100)}%` }} />
+              </div>
+            )}
+            <div className="dur" role="radiogroup" aria-label="Lama sesi">
+              {DURS.map((m) => (
+                <button key={m} role="radio" aria-checked={dur === m} className={dur === m ? 'on' : ''} onClick={() => (tap(), setDur(m))}>
+                  {m}
+                  <small>mnt</small>
+                </button>
+              ))}
             </div>
-            <h3 className="display-sm">Rakmu masih kosong!</h3>
+            <button className="btn primary big wide" onClick={start}>
+              <Play size={18} fill="currentColor" /> Mulai sesi {dur} menit
+            </button>
+          </div>
+        ) : (
+          <div className="ritual-panel empty">
+            <h3>{books.length ? 'Semua buku sudah tamat' : 'Rakmu masih kosong'}</h3>
             <p className="muted">EPUB, PDF, TXT, DOCX, sampai komik CBZ. Semua tersimpan di perangkatmu.</p>
-            <div className="row gap">
+            <div className="row gap-s">
               <button className="btn primary" onClick={openImporter}>
                 Tambah buku
               </button>
@@ -260,67 +225,92 @@ export default function Home() {
                 Coba cerita contoh
               </button>
             </div>
-          </section>
-        ) : null}
-
-        <section className="bento">
-          <button className="bt bt-goal" onClick={() => go('stats')}>
-            <ProgressRing value={todayMin / s.dailyGoal} size={92} stroke={11} color="#141414" track="rgba(20,20,20,.12)">
-              <b>{Math.round((todayMin / s.dailyGoal) * 100)}%</b>
-            </ProgressRing>
-            <div className="bt-goal-info">
-              <small>Target hari ini</small>
-              <b className="bt-num">
-                {Math.round(todayMin)}
-                <span>/{s.dailyGoal} mnt</span>
-              </b>
-              <div className="week-bars">
-                {week.map((w) => (
-                  <span key={w.k} className={w.k === today ? 'today' : ''}>
-                    <i style={{ height: `${Math.min(100, (w.min / s.dailyGoal) * 100)}%` }} />
-                    <em>{w.d}</em>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </button>
-          <button className="bt bt-streak" onClick={() => go('stats')}>
-            <span className="bt-flame">🔥</span>
-            <b className="bt-num">{streak}</b>
-            <small>hari beruntun</small>
-          </button>
-          <button className="bt bt-vocab" onClick={() => go(due ? 'review' : 'vocab')}>
-            <b className="bt-num">{due || vocab.length}</b>
-            <small>{due ? 'kata siap diulang' : 'kata tersimpan'}</small>
-            <span className="bt-peek">
-              <Mascot shape="bun" color="#FFD93B" mood={due ? 'focus' : 'love'} size={72} shadow={false} arms={false} track={false} />
-            </span>
-          </button>
-        </section>
-
-        {upNext.length > 0 && (
-          <section className="next-shelf">
-            <div className="sec-head">
-              <h2 className="display-sm">Berikutnya</h2>
-              <button className="link" onClick={() => go('library')}>
-                Lihat rak <ChevronRight size={16} />
-              </button>
-            </div>
-            <div className="hscroll shelf-scroll">
-              {upNext.map((b) => (
-                <button key={b.id} className="shelf-book" onClick={() => go(`book/${b.id}`)}>
-                  <div className="shelf-cover">
-                    <Cover book={b} />
-                    {b.progress > 0 ? <span className="sticker">{Math.round(b.progress * 100)}%</span> : <span className="sticker new">Baru</span>}
-                  </div>
-                  <b>{b.title}</b>
-                  <small>{b.author}</small>
-                </button>
-              ))}
-            </div>
-          </section>
+          </div>
         )}
+      </section>
+
+      <section className="checkin">
+        <h2 className="serif-h">Bagaimana perasaanmu hari ini?</h2>
+        <div className="moods">
+          {(Object.keys(MOODS) as Mood[]).map((k) => (
+            <button key={k} className={`mood ${mood === k ? 'on' : ''}`} onClick={() => pickMood(k)} aria-pressed={mood === k}>
+              <span className="mood-dot">{MOODS[k].emoji}</span>
+              <small>{MOODS[k].label}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className={`quote ${quote.mine ? 'mine' : ''}`} onClick={() => quote.mine && go(`read/${quote.bookId}?hl=${quote.hl}`)}>
+        <small className="eyebrow">{quote.own ? 'Refleksimu' : quote.mine ? 'Dari sorotanmu' : 'Untuk direnungkan'}</small>
+        <blockquote>{quote.text}</blockquote>
+        <cite>{quote.by}</cite>
+      </section>
+
+      <section className="rhythm" onClick={() => go('stats')}>
+        <div className="rh-head">
+          <div>
+            <small className="eyebrow">Ritme minggu ini</small>
+            <b className="rh-big">
+              {Math.round(todayMin)}
+              <span> / {s.dailyGoal} menit hari ini</span>
+            </b>
+          </div>
+          <div className="rh-streak">
+            <b>{streak}</b>
+            <small>hari beruntun</small>
+          </div>
+        </div>
+        <div className="rh-days">
+          {week.map((w) => (
+            <span key={w.k} className={`${w.k === today ? 'today' : ''} ${w.min >= s.dailyGoal ? 'full' : ''}`}>
+              <ProgressRing value={w.min / s.dailyGoal} size={36} stroke={4} color="currentColor" track="rgba(128,128,128,.18)">
+                {w.min >= s.dailyGoal ? '✓' : ''}
+              </ProgressRing>
+              <em>{w.d}</em>
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <div className="duo">
+        <button className="mini" onClick={() => go(due ? 'review' : 'vocab')}>
+          <span className="mini-art">
+            <Mascot flat shape="bun" color={P.aura[1]} mood={due ? 'focus' : 'love'} size={58} shadow={false} arms={false} track={false} />
+          </span>
+          <b>{due || vocab.length}</b>
+          <small>{due ? 'kata siap diulang' : 'kata tersimpan'}</small>
+        </button>
+        <button className="mini" onClick={() => go('story')}>
+          <span className="mini-art">
+            <Mascot flat shape="drop" color={P.aura[2]} mood="star" size={58} shadow={false} arms={false} track={false} />
+          </span>
+          <b>Rekap</b>
+          <small>kisah membacamu</small>
+        </button>
       </div>
+
+      {upNext.length > 0 && (
+        <section className="next-shelf">
+          <div className="sec-head">
+            <h2 className="serif-h">Berikutnya</h2>
+            <button className="link" onClick={() => go('library')}>
+              Rak <ChevronRight size={16} />
+            </button>
+          </div>
+          <div className="hscroll shelf-scroll">
+            {upNext.map((b) => (
+              <button key={b.id} className="shelf-book" onClick={() => go(`book/${b.id}`)}>
+                <div className="shelf-cover">
+                  <Cover book={b} />
+                </div>
+                <b>{b.title}</b>
+                <small>{b.progress > 0 ? `${Math.round(b.progress * 100)}% dibaca` : b.author}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

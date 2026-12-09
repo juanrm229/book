@@ -1,68 +1,95 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { Mascot, type MascotMood, type MascotShape } from '../components/Mascot'
+import { Mascot, type MascotMood } from '../components/Mascot'
+import { Aura, breathAt } from '../components/Aura'
 import { setSettings, useSettings, type Settings } from '../lib/store'
+import { PHASE, usePhase } from '../lib/phase'
 import { tap } from '../lib/native'
 
-const STEPS: { bg: string; fg: string; shape: MascotShape; color: string; mood: MascotMood }[] = [
-  { bg: '#C9B6FF', fg: '#141414', shape: 'cloud', color: '#F05A28', mood: 'happy' },
-  { bg: '#FFD93B', fg: '#141414', shape: 'mountain', color: '#22B35E', mood: 'calm' },
-  { bg: '#3D7BFF', fg: '#fff', shape: 'bun', color: '#FFD93B', mood: 'focus' },
-  { bg: '#FF5DB1', fg: '#141414', shape: 'drop', color: '#FFD93B', mood: 'star' },
-]
-
-const GOALS = [10, 20, 30, 60]
+const GOALS = [5, 10, 20, 30]
 const LEVELS: { v: Settings['englishLevel']; label: string; sub: string }[] = [
   { v: 'A2', label: 'Pemula', sub: 'Masih sering buka kamus' },
-  { v: 'B1', label: 'Lumayan', sub: 'Paham tapi pelan' },
-  { v: 'B2', label: 'Lancar', sub: 'Cuma kata-kata sulit' },
-  { v: 'C1', label: 'Jago', sub: 'Mau nuansanya aja' },
+  { v: 'B1', label: 'Lumayan', sub: 'Paham, tapi pelan' },
+  { v: 'B2', label: 'Lancar', sub: 'Hanya kata-kata sulit' },
+  { v: 'C1', label: 'Mahir', sub: 'Ingin menangkap nuansanya' },
 ]
+const FACES: MascotMood[] = ['calm', 'love', 'think', 'star']
+const STEPS = 4
+
+/** "Tarik napas… tahan… hembuskan" in step with the orb */
+function useBreathWord(on: boolean) {
+  const [w, setW] = useState('Tarik napas')
+  const t0 = useRef(performance.now())
+  useEffect(() => {
+    if (!on) return
+    t0.current = performance.now()
+    const id = window.setInterval(() => {
+      const p = breathAt(performance.now() - t0.current).phase
+      setW(p === 'in' ? 'Tarik napas…' : p === 'hold' ? 'Tahan…' : 'Hembuskan perlahan…')
+    }, 200)
+    return () => clearInterval(id)
+  }, [on])
+  return w
+}
 
 export default function Onboarding() {
   const s = useSettings()
+  const phase = usePhase()
+  const P = PHASE[phase]
   const [step, setStep] = useState(0)
   const [name, setName] = useState(s.name)
-  const st = STEPS[step]
+  const breath = useBreathWord(step === 0)
+
   const next = () => {
     tap('medium')
     if (step === 1) setSettings({ name: name.trim() })
-    if (step < STEPS.length - 1) setStep(step + 1)
+    if (step < STEPS - 1) setStep(step + 1)
     else setSettings({ onboarded: true })
   }
 
   return (
-    <div className="onb" style={{ background: st.bg, color: st.fg }}>
-      <div className="story-bars">
-        {STEPS.map((_, i) => (
+    <div className="onb">
+      <div className="onb-bars">
+        {Array.from({ length: STEPS }, (_, i) => (
           <i key={i} className={i <= step ? 'on' : ''} />
         ))}
       </div>
       <div className="onb-top">
-        <span className="wordmark">Lumi®</span>
+        <span className="wordmark">Lumi</span>
         {step > 0 && (
-          <button className="link" onClick={() => setStep(step - 1)} style={{ color: st.fg }}>
+          <button className="link" onClick={() => setStep(step - 1)}>
             Kembali
           </button>
+        )}
+      </div>
+
+      <div className={`onb-orb ${step === 0 ? 'big' : ''}`}>
+        <Aura colors={P.aura} size={step === 0 ? 'min(80vw, 360px, 46dvh)' : 'min(46vw, 210px, 28dvh)'} breathe={step === 0} energy={0.3} line={P.dark ? 'rgba(255,255,255,.42)' : 'rgba(255,255,255,.75)'}>
+          <Mascot flat shape="blob" color="#FFF4E8" mood={step === 1 && name ? 'love' : FACES[step]} size={step === 0 ? 'min(30vw, 130px)' : 'min(18vw, 84px)'} shadow={false} />
+        </Aura>
+        {step === 0 && (
+          <p className="onb-breath" aria-live="polite">
+            {breath}
+          </p>
         )}
       </div>
 
       <div className="onb-body" key={step}>
         {step === 0 && (
           <>
-            <h1 className="mega">HALO! AKU LUMI.</h1>
-            <p className="onb-sub">Teman bacamu. Aku bantu kalau bahasanya susah, ingat ceritanya, dan nemenin kamu baca tiap hari.</p>
+            <h1 className="onb-h">Halo, aku Lumi.</h1>
+            <p className="onb-sub">Teman bacamu yang tenang. Aku bantu saat bahasanya sulit, mengingat ceritanya, dan menemanimu membaca setiap hari.</p>
           </>
         )}
         {step === 1 && (
           <>
-            <h1 className="mega">KAMU SIAPA?</h1>
-            <input className="onb-input" placeholder="Nama panggilanmu" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={24} />
+            <h1 className="onb-h">Siapa namamu?</h1>
+            <input className="onb-input" placeholder="Nama panggilan" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={24} />
           </>
         )}
         {step === 2 && (
           <>
-            <h1 className="mega">INGGRISMU SEBERAPA?</h1>
+            <h1 className="onb-h">Seberapa nyaman kamu dengan bahasa Inggris?</h1>
             <div className="onb-grid">
               {LEVELS.map((l) => (
                 <button key={l.v} className={`onb-opt ${s.englishLevel === l.v ? 'on' : ''}`} onClick={() => (tap(), setSettings({ englishLevel: l.v }))}>
@@ -75,41 +102,22 @@ export default function Onboarding() {
         )}
         {step === 3 && (
           <>
-            <h1 className="mega">TARGET BACA HARIAN?</h1>
-            <div className="onb-chips">
+            <h1 className="onb-h">Berapa lama ingin membaca setiap hari?</h1>
+            <div className="onb-goals">
               {GOALS.map((g) => (
-                <button key={g} className={`chip big ${s.dailyGoal === g ? 'active' : ''}`} onClick={() => (tap(), setSettings({ dailyGoal: g }))}>
-                  {g} menit
+                <button key={g} className={`onb-goal ${s.dailyGoal === g ? 'on' : ''}`} onClick={() => (tap(), setSettings({ dailyGoal: g }))}>
+                  <b>{g}</b>
+                  <small>menit</small>
                 </button>
               ))}
             </div>
-            <p className="onb-sub">Bisa diubah kapan saja. Sedikit tapi rutin itu kuncinya ✨</p>
+            <p className="onb-sub">Sedikit tapi rutin lebih berarti daripada banyak tapi jarang.</p>
           </>
         )}
       </div>
 
-      <div className="onb-mascot" key={`m${step}`}>
-        <div className="onb-sun" />
-        <i className="onb-spark s1">✦</i>
-        <i className="onb-spark s2">✦</i>
-        <i className="onb-spark s3">✦</i>
-        {step === 0 && (
-          <>
-            <span className="onb-sticker k1">📖 PDF · EPUB · DOCX</span>
-            <span className="onb-sticker k2">✦ Radar kalimat sulit</span>
-            <span className="onb-sticker k3">🔥 Streak harian</span>
-          </>
-        )}
-        {step === 1 && name.trim() && <span className="onb-sticker k2 tag">Hai, {name.trim()}! 👋</span>}
-        {step === 2 && <span className="onb-sticker k1">Level {s.englishLevel}</span>}
-        {step === 3 && <span className="onb-sticker k3">🎯 {s.dailyGoal} mnt/hari</span>}
-        <div className="onb-actor">
-          <Mascot shape={st.shape} color={st.color} mood={step === 1 && name ? 'love' : st.mood} size="min(60vw, 290px, 34dvh)" headband={step === 1} />
-        </div>
-      </div>
-
-      <button className="onb-next" onClick={next}>
-        {step === STEPS.length - 1 ? 'Ayo mulai!' : 'Lanjut'} <ArrowRight size={22} />
+      <button className="onb-next btn primary big" onClick={next}>
+        {step === STEPS - 1 ? 'Mulai membaca' : 'Lanjut'} <ArrowRight size={20} />
       </button>
     </div>
   )

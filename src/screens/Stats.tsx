@@ -5,6 +5,7 @@ import { setSettings, useLive, useSettings } from '../lib/store'
 import { go } from '../lib/router'
 import { averageWpm, bestStreak, computeStreak, dayKey, fmtDuration, minutesByDay, weekdayIdx } from '../lib/stats'
 import { tap } from '../lib/native'
+import { useLumi } from '../lib/phase'
 import { Mascot } from '../components/Mascot'
 import { ProgressRing } from '../components/ui'
 
@@ -12,23 +13,22 @@ const DAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 
 /** Little face tile for the calendar (Langvi-style study calendar) */
 function FaceTile({ level, today, future }: { level: 0 | 1 | 2 | 3; today: boolean; future: boolean }) {
-  const bg = future ? 'transparent' : ['#E8E4DA', '#BFE3FF', '#FFE27A', '#C6F432'][level]
   return (
-    <div className={`face-tile ${today ? 'today' : ''} ${future ? 'future' : ''}`} style={{ background: bg }}>
+    <div className={`face-tile lv${level} ${today ? 'today' : ''} ${future ? 'future' : ''}`}>
       {!future && (
         <svg viewBox="0 0 40 40">
           {level === 0 ? (
-            <path d="M12 18h5M23 18h5M16 27h8" stroke="#9a948a" strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M12 18h5M23 18h5M16 27h8" stroke="currentColor" opacity="0.45" strokeWidth="2.6" strokeLinecap="round" />
           ) : level === 3 ? (
             <>
-              <path d="M10 19q4-6 8 0M22 19q4-6 8 0" stroke="#141414" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-              <path d="M13 24h14a7 7 0 0 1-14 0z" fill="#141414" />
+              <path d="M10 19q4-6 8 0M22 19q4-6 8 0" stroke="currentColor" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+              <path d="M13 24h14a7 7 0 0 1-14 0z" fill="currentColor" />
             </>
           ) : (
             <>
-              <circle cx="14" cy="18" r={level === 2 ? 3.4 : 2.8} fill="#141414" />
-              <circle cx="26" cy="18" r={level === 2 ? 3.4 : 2.8} fill="#141414" />
-              <path d={level === 2 ? 'M14 25q6 6 12 0' : 'M16 26q4 3 8 0'} stroke="#141414" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+              <circle cx="14" cy="18" r={level === 2 ? 3.4 : 2.8} fill="currentColor" />
+              <circle cx="26" cy="18" r={level === 2 ? 3.4 : 2.8} fill="currentColor" />
+              <path d={level === 2 ? 'M14 25q6 6 12 0' : 'M16 26q4 3 8 0'} stroke="currentColor" strokeWidth="2.6" fill="none" strokeLinecap="round" />
             </>
           )}
         </svg>
@@ -38,6 +38,7 @@ function FaceTile({ level, today, future }: { level: 0 | 1 | 2 | 3; today: boole
 }
 
 export default function Stats() {
+  const lumi = useLumi()
   const s = useSettings()
   const sessions = useLive(() => Sessions.all(), ['sessions']) || []
   const books = useLive(() => Books.all(), ['books']) || []
@@ -86,7 +87,7 @@ export default function Stats() {
     <div className="screen stats">
       <section className="stats-hero">
         <header className="topbar">
-          <span className="wordmark">Statistik</span>
+ <span className="eyebrow">Statistik</span>
           <button className="round-btn" onClick={() => go('settings')} aria-label="Pengaturan">
             <Cog size={22} />
           </button>
@@ -97,10 +98,10 @@ export default function Stats() {
         </div>
         <div className="stats-mascot">
           <div className="speech">{bubble}</div>
-          <Mascot shape="drop" color="#8EC9FF" mood={todayMin >= s.dailyGoal ? 'love' : todayMin > 0 ? 'happy' : 'sleepy'} size="min(56vw, 240px)" shadow={false} />
+          <Mascot flat shape="drop" color={lumi} mood={todayMin >= s.dailyGoal ? 'love' : todayMin > 0 ? 'happy' : 'sleepy'} size="min(44vw, 190px)" shadow={false} />
         </div>
         <div className="stats-ring">
-          <ProgressRing value={todayMin / s.dailyGoal} size={92} stroke={11} color="#141414" track="rgba(0,0,0,.15)">
+          <ProgressRing value={todayMin / s.dailyGoal} size={92} stroke={8} color="currentColor" track="rgba(128,128,128,.2)">
             <b>{Math.min(100, Math.round((todayMin / s.dailyGoal) * 100))}%</b>
           </ProgressRing>
         </div>
@@ -108,17 +109,17 @@ export default function Stats() {
 
       <div className="stats-body">
         <div className="trio">
-          <div className="t-card" style={{ background: '#FFD93B' }}>
+          <div className="t-card">
             <small>Beruntun</small>
             <b>{streak}</b>
             <span>hari · terbaik {best}</span>
           </div>
-          <div className="t-card" style={{ background: '#F7A8D8' }}>
+          <div className="t-card">
             <small>Kecepatan</small>
             <b>{wpm}</b>
             <span>kata/menit</span>
           </div>
-          <div className="t-card" style={{ background: '#C6F432' }}>
+          <div className="t-card">
             <small>Total</small>
             <b>{fmtDuration(totalMin)}</b>
             <span>
@@ -164,7 +165,7 @@ export default function Stats() {
               <div key={i} className={`bar-col ${w.today ? 'today' : ''}`}>
                 <span className="bar-val">{w.min >= 1 ? Math.round(w.min) : ''}</span>
                 <div className="bar-track">
-                  <i style={{ height: `${(w.min / maxW) * 100}%`, background: w.min >= s.dailyGoal ? '#22B35E' : '#141414' }} />
+                  <i className={w.min >= s.dailyGoal ? 'full' : ''} style={{ height: `${(w.min / maxW) * 100}%` }} />
                   <em style={{ bottom: `${(s.dailyGoal / maxW) * 100}%` }} />
                 </div>
                 <small>{w.label}</small>
@@ -211,7 +212,7 @@ export default function Stats() {
             <b>Rekap Ceritamu</b>
             <small>Kisah membacamu, ala story ✨</small>
           </div>
-          <Mascot shape="bun" color="#C6F432" mood="star" size={72} track={false} shadow={false} />
+          <Mascot flat shape="bun" color={lumi} mood="star" size={64} track={false} shadow={false} />
         </button>
       </div>
     </div>

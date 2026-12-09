@@ -6,10 +6,12 @@ import { go } from '../lib/router'
 import { strength } from '../lib/srs'
 import { speak } from '../lib/tts'
 import { tap } from '../lib/native'
+import { useLumi } from '../lib/phase'
 import { Mascot } from '../components/Mascot'
 import type { VocabItem } from '../lib/types'
 
 export default function VocabScreen() {
+  const lumi = useLumi()
   const list = useLive(() => Vocab.all(), ['vocab']) || []
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(null)
@@ -23,21 +25,23 @@ export default function VocabScreen() {
     <div className="screen vocab">
       <section className="vocab-hero">
         <header className="topbar">
-          <span className="wordmark">Kosakata</span>
+          <span className="eyebrow">Kosakata</span>
         </header>
         <div className="vocab-hero-row">
           <div>
-            <h1 className="mega">{list.length} KATA</h1>
+            <h1 className="vocab-count">
+              {list.length} <span>kata</span>
+            </h1>
             <p>
               {mastered} sudah nempel · {due.length} siap diulang
             </p>
           </div>
         </div>
         <div className="vocab-mascot">
-          <Mascot shape="bun" color="#FFD93B" mood={due.length ? 'focus' : 'love'} size="min(64vw, 280px)" shadow={false} />
+          <Mascot flat shape="bun" color={lumi} mood={due.length ? 'focus' : 'love'} size="min(40vw, 170px)" shadow={false} />
         </div>
-        <button className="pill-btn big dark" disabled={!due.length} onClick={() => (tap('medium'), go('review'))}>
-          {due.length ? `Latihan sekarang (${due.length})` : 'Belum ada yang jatuh tempo ✨'}
+        <button className="btn primary big wide" disabled={!due.length} onClick={() => (tap('medium'), go('review'))}>
+          {due.length ? `Latihan sekarang (${due.length})` : 'Belum ada yang perlu diulang'}
         </button>
       </section>
 

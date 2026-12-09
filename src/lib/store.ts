@@ -32,6 +32,8 @@ export interface Settings {
   translateStyle: 'rasa' | 'santai' | 'harfiah'
   mood?: Mood
   moodDate?: string
+  /** app look: follow the time of day, or pin light / dark */
+  appearance: 'auto' | 'light' | 'dark'
 }
 
 const DEFAULTS: Settings = {
@@ -54,6 +56,7 @@ const DEFAULTS: Settings = {
   tapToDefine: true,
   hardRadar: true,
   translateStyle: 'rasa',
+  appearance: 'auto',
 }
 
 const KEY = 'lumi.settings.v1'

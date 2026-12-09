@@ -47,6 +47,8 @@ import {
   WordSheet,
 } from './sheets'
 import { closePdf, hydratePdfFigures, PdfOriginal } from './pdfview'
+import { SessionEnd, SessionRing } from './session'
+import { currentChrome } from '../../lib/phase'
 
 type SheetName = 'word' | 'translate' | 'companion' | 'appearance' | 'toc' | 'search' | 'ambient' | 'highlight'
 type Anchor = { pi: number } | { last: true } | { frac: number } | { offset: number; len: number } | { hl: string }
@@ -113,6 +115,15 @@ export default function Reader({ id }: { id: string }) {
   const [preset, setPreset] = useState<string>()
   const [confetti, setConfetti] = useState(0)
   const [scrollFrac, setScrollFrac] = useState(0)
+  // a timed reading session started from Home (?session=20)
+  const [sessionMin, setSessionMin] = useState(() => Math.max(0, Math.min(180, Number(hashQuery().get('session')) || 0)))
+  const [sessionEnd, setSessionEnd] = useState(false)
+  const sessionStart = useRef<number | null>(null)
+  const sessionSeconds = useCallback(() => tracker.current?.seconds || 0, [])
+  const onSessionDone = useCallback(() => {
+    tap('heavy')
+    setSessionEnd(true)
+  }, [])
 
   const vpRef = useRef<HTMLDivElement>(null)
   const artRef = useRef<HTMLElement>(null)
@@ -153,6 +164,7 @@ export default function Reader({ id }: { id: string }) {
       setBook({ ...b, ...patch })
       Books.patch(id, patch)
       tracker.current = new SessionTracker(b)
+      sessionStart.current = b.progress
       if (q.has('listen')) setTimeout(() => startTts(), 600)
     })
     return () => {
@@ -173,7 +185,7 @@ export default function Reader({ id }: { id: string }) {
     const [bg, dark] = THEME_BG[s.theme]
     setStatusBar(bg, dark)
     return () => {
-      setStatusBar('#FFF6E5', false)
+      setStatusBar(...currentChrome())
     }
   }, [s.theme])
 
@@ -859,7 +871,7 @@ export default function Reader({ id }: { id: string }) {
   if (!book || !content) {
     return (
       <div className={`reader theme-${s.theme} center`}>
-        <Mascot shape="blob" color="#FFD93B" mood="think" size={120} />
+        <Mascot flat shape="blob" color="#F6C75E" mood="think" size={110} shadow={false} />
       </div>
     )
   }
@@ -951,6 +963,8 @@ export default function Reader({ id }: { id: string }) {
         </div>
       )}
 
+      {sessionMin > 0 && <SessionRing minutes={sessionMin} seconds={sessionSeconds} onDone={onSessionDone} />}
+
       {/* page indicator */}
       <div className="r-foot" onClick={() => setChrome((c) => !c)}>
         <span>{paged ? `${page + 1} / ${pages}` : `${Math.round(chFrac * 100)}%`}</span>
@@ -984,7 +998,7 @@ export default function Reader({ id }: { id: string }) {
           </button>
           <button className="r-tool lumi" onClick={() => (setPreset(undefined), setSheet('companion'))} disabled={book.isComic}>
             <span className="lumi-face">
-              <Mascot shape="cloud" color="#F05A28" mood={lumiMood || (sheet === 'word' || sheet === 'translate' ? 'think' : 'calm')} size={40} shadow={false} arms={false} nap />
+              <Mascot flat shape="blob" color="#FF8A4C" mood={lumiMood || (sheet === 'word' || sheet === 'translate' ? 'think' : 'calm')} size={40} shadow={false} arms={false} nap />
             </span>
             <span>Tanya Lumi</span>
           </button>
@@ -1094,7 +1108,7 @@ export default function Reader({ id }: { id: string }) {
       {/* TTS player */}
       {ttsOn && (
         <div className="tts-bar">
-          <Mascot shape="blob" color="#FFD93B" mood={ttsPlaying ? 'happy' : 'calm'} size={42} shadow={false} track={false} arms={false} talking={ttsPlaying} />
+          <Mascot flat shape="blob" color="#F6C75E" mood={ttsPlaying ? 'happy' : 'calm'} size={42} shadow={false} track={false} arms={false} talking={ttsPlaying} />
           <button onClick={() => ttsRun(Math.max(0, tts.current.pi - 1))} aria-label="Paragraf sebelumnya">
             <SkipBack size={20} />
           </button>
@@ -1208,6 +1222,23 @@ export default function Reader({ id }: { id: string }) {
         onNext={finishChapter}
         onClose={() => setChEnd(false)}
       />
+      {sessionMin > 0 && (
+        <SessionEnd
+          open={sessionEnd}
+          minutes={sessionMin}
+          words={Math.round((Math.max(0, book.progress - (sessionStart.current ?? book.progress)) * book.totalChars) / 5.7)}
+          book={book}
+          onContinue={() => {
+            setSessionEnd(false)
+            setSessionMin(0)
+          }}
+          onFinish={() => {
+            setSessionEnd(false)
+            setSessionMin(0)
+            go('', { replace: true })
+          }}
+        />
+      )}
       <Confetti run={confetti} />
     </div>
   )

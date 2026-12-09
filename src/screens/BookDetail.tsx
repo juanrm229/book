@@ -3,11 +3,12 @@ import { ArrowLeft, BookOpen, Check, Headphones, Highlighter, MoreHorizontal, Tr
 import { Books, Collections, Highlights, Sessions } from '../lib/db'
 import { blobUrl, useLive } from '../lib/store'
 import { back, go } from '../lib/router'
-import { isLight, shade } from '../lib/color'
+import { isLight } from '../lib/color'
 import { averageWpm, fmtDuration, minutesFor } from '../lib/stats'
 import { difficultyLabel } from '../lib/readability'
 import { tap } from '../lib/native'
 import { Book3D } from '../components/Book3D'
+import { useLumi } from '../lib/phase'
 import { Mascot, shapeFor } from '../components/Mascot'
 import { Sheet, toast } from '../components/ui'
 import type { BookStatus } from '../lib/types'
@@ -19,6 +20,7 @@ const STATUS: { v: BookStatus; label: string }[] = [
 ]
 
 export default function BookDetail({ id }: { id: string }) {
+  const lumi = useLumi()
   const book = useLive(() => Books.get(id), ['books'], [id])
   const highlights = useLive(() => Highlights.forBook(id), ['highlights'], [id]) || []
   const sessions = useLive(() => Sessions.all(), ['sessions']) || []
@@ -29,13 +31,11 @@ export default function BookDetail({ id }: { id: string }) {
   if (!book) {
     return (
       <div className="screen center">
-        <Mascot shape="blob" color="#C9B6FF" mood="think" size={120} />
+        <Mascot flat shape="blob" color={lumi} mood="think" size={110} shadow={false} />
       </div>
     )
   }
 
-  const light = isLight(book.color)
-  const fg = light ? '#141414' : '#fff'
   const wpm = averageWpm(sessions)
   const total = minutesFor(book.totalChars, wpm)
   const left = minutesFor((1 - book.progress) * book.totalChars, wpm)
@@ -49,8 +49,8 @@ export default function BookDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className="screen detail" style={{ ['--bc' as string]: book.color, ['--fg' as string]: fg }}>
-      <section className="detail-hero" style={{ color: '#141414' }}>
+    <div className="screen detail" style={{ ['--bc' as string]: book.color }}>
+      <section className="detail-hero">
         {coverUrl && <div className="detail-bg" style={{ backgroundImage: `url(${coverUrl})` }} />}
         <header className="topbar">
           <button className="round-btn glass" onClick={() => back('library')} aria-label="Kembali">
@@ -85,17 +85,17 @@ export default function BookDetail({ id }: { id: string }) {
         </div>
 
         <div className="facts">
-          <div className="fact" style={{ background: shade(book.color, 0.35) }}>
+          <div className="fact">
             <b>{Math.round(book.progress * 100)}%</b>
             <small>{book.progress > 0 ? `±${fmtDuration(left)} lagi` : 'belum mulai'}</small>
           </div>
-          <div className="fact" style={{ background: '#FFD93B' }}>
+          <div className="fact">
             <b>{fmtDuration(total)}</b>
             <small>estimasi total</small>
           </div>
-          <div className="fact diff" style={{ background: ['#C6F432', '#8EC9FF', '#FF8A73', '#FF5DB1'][diff.level] }}>
+          <div className="fact diff">
             <div className="fact-mascot">
-              <Mascot shape={shapeFor(book.id)} color="#fff" mood={(['happy', 'calm', 'think', 'sweat'] as const)[diff.level]} size={42} track={false} shadow={false} bounce={false} />
+              <Mascot flat shape={shapeFor(book.id)} color={book.color} mood={(['happy', 'calm', 'think', 'sweat'] as const)[diff.level]} size={42} track={false} shadow={false} bounce={false} />
             </div>
             <b>{diff.label}</b>
             <small>{book.difficulty ? `level ${book.difficulty}` : 'tingkat bahasa'}</small>

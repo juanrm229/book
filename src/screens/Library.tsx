@@ -6,6 +6,7 @@ import { go } from '../lib/router'
 import { BLOCK_COLORS } from '../lib/color'
 import { Cover } from '../components/Book3D'
 import { Chip, Sheet, toast } from '../components/ui'
+import { useLumi } from '../lib/phase'
 import { Mascot } from '../components/Mascot'
 import { openImporter } from '../components/Importer'
 import type { BookMeta, BookStatus, Collection } from '../lib/types'
@@ -15,6 +16,7 @@ type Filter = 'all' | BookStatus
 const EMOJIS = ['📚', '🌙', '🏖️', '🔥', '💜', '🧠', '☕', '🌿', '🚀', '🎧']
 
 export default function Library() {
+  const lumi = useLumi()
   const books = useLive(() => Books.all(), ['books']) || []
   const cols = useLive(() => Collections.all(), ['collections']) || []
   const [filter, setFilter] = useState<Filter>('all')
@@ -46,7 +48,7 @@ export default function Library() {
             <Search size={20} />
           </button>
           <div className="lib-mascot">
-            <Mascot shape="bun" color="#FFD93B" mood="focus" size={64} shadow={false} />
+            <Mascot flat shape="bun" color={lumi} mood="focus" size={58} shadow={false} />
           </div>
         </div>
       </header>
@@ -94,7 +96,7 @@ export default function Library() {
 
       {list.length === 0 ? (
         <div className="empty-lib">
-          <Mascot shape="cloud" color="#FF8A73" mood={books.length ? 'think' : 'sad'} size={140} />
+          <Mascot flat shape="cloud" color={lumi} mood={books.length ? 'think' : 'sad'} size={130} shadow={false} />
           <p className="muted">{books.length ? 'Tidak ada buku di sini.' : 'Belum ada buku. Ketuk + untuk menambahkan.'}</p>
           {!books.length && (
             <button className="btn primary" onClick={openImporter}>

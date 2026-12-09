@@ -123,6 +123,8 @@ interface Props {
   nap?: boolean
   /** screen point to look at instead of the finger */
   gaze?: { x: number; y: number } | null
+  /** calm, flat illustration look: solid colour, no clay lighting */
+  flat?: boolean
   className?: string
   style?: CSSProperties
   onTap?: () => void
@@ -145,6 +147,7 @@ export function Mascot({
   talking = false,
   nap = false,
   gaze = null,
+  flat = false,
   className = '',
   style,
   onTap,
@@ -404,10 +407,10 @@ export function Mascot({
   }
 
   /* ---------------- colours ---------------- */
-  const top = shade(color, 0.1)
-  const bottom = shade(color, -0.16)
-  const dark = shade(color, -0.32)
-  const lidCol = shade(color, -0.04)
+  const top = flat ? color : shade(color, 0.1)
+  const bottom = flat ? color : shade(color, -0.16)
+  const dark = flat ? '#3a2a20' : shade(color, -0.32)
+  const lidCol = flat ? color : shade(color, -0.04)
   const cheek = 'rgba(255,110,160,0.55)'
 
   return (
@@ -446,11 +449,11 @@ export function Mascot({
         </radialGradient>
         <radialGradient id={`eye${id}`} cx="42%" cy="62%" r="70%">
           <stop offset="0.55" stopColor="#fff" />
-          <stop offset="1" stopColor="#dcdce8" />
+          <stop offset="1" stopColor={flat ? '#fff' : '#dcdce8'} />
         </radialGradient>
         <radialGradient id={`iris${id}`} cx="50%" cy="75%" r="70%">
-          <stop offset="0" stopColor="#3b3552" />
-          <stop offset="0.7" stopColor="#141414" />
+          <stop offset="0" stopColor={flat ? '#221d1a' : '#3b3552'} />
+          <stop offset="0.7" stopColor={flat ? '#221d1a' : '#141414'} />
         </radialGradient>
         <clipPath id={`clip${id}`}>
           <path d={BODY[shape]} />
@@ -468,8 +471,8 @@ export function Mascot({
       <g className="m-root">
         {arms && (
           <>
-            <Arm cls="m-arm-l" side={-1} x={100 - arm.dx} y={arm.y} color={color} dark={bottom} />
-            <Arm cls="m-arm-r" side={1} x={100 + arm.dx} y={arm.y} color={color} dark={bottom} />
+            <Arm cls="m-arm-l" side={-1} x={100 - arm.dx} y={arm.y} color={color} dark={flat ? color : bottom} flat={flat} />
+            <Arm cls="m-arm-r" side={1} x={100 + arm.dx} y={arm.y} color={color} dark={flat ? color : bottom} flat={flat} />
           </>
         )}
 
@@ -487,7 +490,13 @@ export function Mascot({
         )}
 
         {/* clay body */}
-        <path d={BODY[shape]} fill={`url(#base${id})`} />
+        <path d={BODY[shape]} fill={flat ? color : `url(#base${id})`} />
+        {flat ? (
+          <g clipPath={`url(#clip${id})`}>
+            <path d={BODY[shape]} fill={dark} opacity="0.14" transform="translate(14 12)" />
+            <path d={BODY[shape]} fill={color} transform="translate(-4 -4)" />
+          </g>
+        ) : (
         <g clipPath={`url(#clip${id})`}>
           <rect x="0" y="0" width="200" height="210" fill={`url(#ao${id})`} />
           <rect x="0" y="120" width="200" height="90" fill={`url(#bounce${id})`} />
@@ -499,6 +508,7 @@ export function Mascot({
             <ellipse cx="54" cy={face.y - 56} rx="9" ry="5.5" fill="#fff" opacity="0.75" transform={`rotate(-30 54 ${face.y - 56})`} />
           </g>
         </g>
+        )}
 
         {headband && (
           <g>
@@ -569,12 +579,12 @@ export function Mascot({
   )
 }
 
-function Arm({ cls, side, x, y, color, dark }: { cls: string; side: 1 | -1; x: number; y: number; color: string; dark: string }) {
+function Arm({ cls, side, x, y, color, dark, flat }: { cls: string; side: 1 | -1; x: number; y: number; color: string; dark: string; flat?: boolean }) {
   return (
     <g className={cls} transform={`translate(${x} ${y}) rotate(${side * 26})`}>
       <ellipse cx={side * 12} cy="0" rx="17" ry="11" fill={dark} />
       <ellipse cx={side * 11} cy="-2" rx="15" ry="8.5" fill={color} />
-      <ellipse cx={side * 15} cy="-4" rx="5" ry="2.6" fill="#fff" opacity="0.4" />
+      {!flat && <ellipse cx={side * 15} cy="-4" rx="5" ry="2.6" fill="#fff" opacity="0.4" />}
     </g>
   )
 }

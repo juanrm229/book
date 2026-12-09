@@ -4,6 +4,7 @@ import { setSettings, useSettings, type AiModel, type Settings } from '../lib/st
 import { back } from '../lib/router'
 import { testKey } from '../lib/ai'
 import { Books, Collections, Highlights, Sessions, Vocab, db } from '../lib/db'
+import { useLumi } from '../lib/phase'
 import { Mascot } from '../components/Mascot'
 import { toast } from '../components/ui'
 import { Toggle } from './reader/sheets'
@@ -17,6 +18,7 @@ const MODELS: { id: AiModel; label: string; sub: string }[] = [
 const LEVELS: Settings['englishLevel'][] = ['A2', 'B1', 'B2', 'C1']
 
 export default function SettingsScreen() {
+  const lumi = useLumi()
   const s = useSettings()
   const [show, setShow] = useState(false)
   const [testing, setTesting] = useState<'idle' | 'busy' | 'ok' | 'fail'>('idle')
@@ -70,13 +72,31 @@ export default function SettingsScreen() {
           <ArrowLeft size={22} />
         </button>
         <h1 className="display">Pengaturan</h1>
-        <Mascot shape="blob" color="#3D7BFF" mood="wink" size={70} shadow={false} />
+        <Mascot flat shape="blob" color={lumi} mood="wink" size={60} shadow={false} />
       </header>
 
       <section className="set-card">
         <h3>Profil</h3>
         <label className="field-label">Nama panggilan</label>
         <input className="field" value={s.name} onChange={(e) => setSettings({ name: e.target.value })} placeholder="Nama kamu" />
+      </section>
+
+      <section className="set-card">
+        <h3>Tampilan</h3>
+        <p className="muted small">Otomatis: Lumi ikut waktu, hangat di pagi hari, teduh di malam hari.</p>
+        <div className="seg">
+          {(
+            [
+              ['auto', 'Otomatis'],
+              ['light', 'Terang'],
+              ['dark', 'Gelap'],
+            ] as const
+          ).map(([k, l]) => (
+            <button key={k} className={s.appearance === k ? 'on' : ''} onClick={() => setSettings({ appearance: k })}>
+              {l}
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="set-card">
@@ -196,7 +216,7 @@ export default function SettingsScreen() {
       </section>
 
       <section className="set-card about">
-        <Mascot shape="cloud" color="#F05A28" mood="happy" size={90} />
+        <Mascot flat shape="cloud" color={lumi} mood="happy" size={80} shadow={false} />
         <div>
           <b>Lumi — Teman Baca</b>
           <p className="muted small">Versi 1.0 · Dibuat dengan ❤ untuk para pembaca.</p>
