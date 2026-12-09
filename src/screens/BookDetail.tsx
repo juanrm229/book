@@ -50,7 +50,7 @@ export default function BookDetail({ id }: { id: string }) {
 
   return (
     <div className="screen detail" style={{ ['--bc' as string]: book.color, ['--fg' as string]: fg }}>
-      <section className="detail-hero" style={{ background: book.color, color: fg }}>
+      <section className="detail-hero" style={{ color: '#141414' }}>
         {coverUrl && <div className="detail-bg" style={{ backgroundImage: `url(${coverUrl})` }} />}
         <header className="topbar">
           <button className="round-btn glass" onClick={() => back('library')} aria-label="Kembali">

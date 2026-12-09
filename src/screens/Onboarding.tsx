@@ -88,8 +88,24 @@ export default function Onboarding() {
         )}
       </div>
 
-      <div className="onb-mascot">
-        <Mascot shape={st.shape} color={st.color} mood={step === 1 && name ? 'love' : st.mood} size="min(78vw, 360px)" headband={step === 1} />
+      <div className="onb-mascot" key={`m${step}`}>
+        <div className="onb-sun" />
+        <i className="onb-spark s1">✦</i>
+        <i className="onb-spark s2">✦</i>
+        <i className="onb-spark s3">✦</i>
+        {step === 0 && (
+          <>
+            <span className="onb-sticker k1">📖 PDF · EPUB · DOCX</span>
+            <span className="onb-sticker k2">✦ Radar kalimat sulit</span>
+            <span className="onb-sticker k3">🔥 Streak harian</span>
+          </>
+        )}
+        {step === 1 && name.trim() && <span className="onb-sticker k2 tag">Hai, {name.trim()}! 👋</span>}
+        {step === 2 && <span className="onb-sticker k1">Level {s.englishLevel}</span>}
+        {step === 3 && <span className="onb-sticker k3">🎯 {s.dailyGoal} mnt/hari</span>}
+        <div className="onb-actor">
+          <Mascot shape={st.shape} color={st.color} mood={step === 1 && name ? 'love' : st.mood} size="min(60vw, 290px, 34dvh)" headband={step === 1} />
+        </div>
       </div>
 
       <button className="onb-next" onClick={next}>

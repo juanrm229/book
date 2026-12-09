@@ -3,7 +3,7 @@ import { MoreHorizontal, Plus, Search } from 'lucide-react'
 import { Books, Collections, uid } from '../lib/db'
 import { useLive } from '../lib/store'
 import { go } from '../lib/router'
-import { BLOCK_COLORS, isLight } from '../lib/color'
+import { BLOCK_COLORS } from '../lib/color'
 import { Cover } from '../components/Book3D'
 import { Chip, Sheet, toast } from '../components/ui'
 import { Mascot } from '../components/Mascot'
@@ -143,17 +143,27 @@ export default function Library() {
 }
 
 function BookTile({ b, i }: { b: BookMeta; i: number }) {
-  const light = isLight(b.color)
+  const pct = Math.round((b.status === 'finished' ? 1 : b.progress) * 100)
+  const tag = b.status === 'finished' ? 'Tamat ✓' : b.status === 'reading' ? `${pct}%` : b.status === 'next' ? 'Nanti' : 'Baru'
   return (
-    <button className="book-tile" style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }} onClick={() => go(`book/${b.id}`)}>
-      <div className="tile-block" style={{ background: b.color, color: light ? '#141414' : '#fff' }}>
-        <span className="tile-pct">{b.status === 'finished' ? '100%' : b.progress ? (b.progress * 100).toFixed(1) + '%' : 'BARU'}</span>
-        <Cover book={b} className="tile-cover" />
+    <button className="book-tile" style={{ animationDelay: `${Math.min(i, 12) * 45}ms`, ['--c' as string]: b.color }} onClick={() => go(`book/${b.id}`)}>
+      <div className="tile-stage">
+        <div className="tile-book">
+          <Cover book={b} className="tile-cover" />
+        </div>
+        <span className={`sticker ${b.status === 'reading' ? '' : b.status === 'finished' ? 'done' : 'new'}`}>{tag}</span>
       </div>
-      <b className="tile-title">{b.title}</b>
-      <small className="tile-sub">
-        {b.status === 'finished' ? 'Selesai' : b.status === 'reading' ? 'Sedang dibaca' : b.format.toUpperCase()} · {b.author}
-      </small>
+      <div className="tile-meta">
+        <b className="tile-title">{b.title}</b>
+        <small className="tile-sub">
+          {b.format.toUpperCase()} · {b.author}
+        </small>
+        {b.status === 'reading' && (
+          <div className="bar tile-bar">
+            <i style={{ width: `${Math.max(4, pct)}%` }} />
+          </div>
+        )}
+      </div>
     </button>
   )
 }
