@@ -32,7 +32,16 @@ Pembaca e-book yang ceria: buka PDF, EPUB, dan format lain, pantau kebiasaan mem
 - **Rekap Ceritamu**: rekap membaca bergaya story.
 - **Kosakata**: kata yang disimpan diulang dengan spaced repetition (kartu balik dengan kalimat aslinya).
 
-**Maskot Lumi**: matanya mengikuti jari/kursor (dan kemiringan HP), berkedip, bernapas, punya 11 ekspresi; mood harian di beranda menyarankan buku.
+**Maskot Lumi** — makhluk clay 3D yang hidup:
+- Kepalanya menoleh dan badannya condong ke jarimu (atau ke arah HP dimiringkan). Tiap mata membidik sendiri, jadi matanya juling kalau jarimu terlalu dekat, dan pupilnya membesar saat kamu mendekat.
+- Punya kelopak mata dan alis, berkedip, bernapas, dan memiliki 12 ekspresi.
+- Ketuk → memantul, melambai, dan memunculkan hati/bintang. **Usap** → jatuh cinta 🥰. **Guncang HP** → pusing 😵. Didiamkan lama → tertidur, lalu kaget saat kamu kembali.
+- Bicara: gelembung bicara di beranda yang menyesuaikan keadaanmu (streak, target, kata yang perlu diulang), mulut yang bergerak mengikuti suara saat mode *Dengar*, dan mengunyah saat mengimpor buku.
+- Di reader, Lumi ikut berpikir saat kamu membuka kamus dan ikut senang saat kamu menandai teks.
+
+**Radar kalimat sulit ✦**: paragraf yang lebih sulit dari level bahasa Inggrismu ditandai bintang kecil di pinggirnya. Ketuk bintangnya untuk langsung membuka versi bahasa Inggris yang lebih mudah.
+
+**Sentuhan 3D**: buku 3D yang condong mengikuti jari/HP dengan kilau yang ikut bergerak, dan efek lipatan kertas saat membalik halaman.
 
 ## Kunci AI (opsional)
 

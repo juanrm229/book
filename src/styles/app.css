@@ -435,41 +435,76 @@ p {
   user-select: none;
   -webkit-user-select: none;
 }
-.mascot .m-body {
-  transform-origin: 50% 95%;
+.mascot.m-touch {
+  touch-action: pan-y;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-pop {
   transform-box: fill-box;
+  transform-origin: center;
+  animation: m-pop 1.25s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  pointer-events: none;
 }
-.m-breathe .m-body {
-  animation: breathe 3.6s ease-in-out infinite;
-}
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  50% {
-    transform: scale(1.025, 0.975);
-  }
-}
-@keyframes boing {
+@keyframes m-pop {
   0% {
-    transform: scale(1, 1);
+    transform: translate(0, 10px) scale(0.3);
+    opacity: 0;
   }
-  25% {
-    transform: scale(1.15, 0.82);
-  }
-  50% {
-    transform: scale(0.9, 1.12) translateY(-6%);
-  }
-  75% {
-    transform: scale(1.05, 0.96);
+  15% {
+    transform: translate(calc(var(--dx) * 0.2), -8px) scale(1.15);
+    opacity: 1;
   }
   100% {
-    transform: scale(1, 1);
+    transform: translate(var(--dx), -95px) rotate(var(--r)) scale(0.8);
+    opacity: 0;
   }
 }
-.m-pupil-wrap {
-  transition: transform 0.18s ease-out;
+.m-spin,
+.m-orbit,
+.m-beat,
+.m-twinkle,
+.m-snore {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.m-spin {
+  animation: m-spin 0.9s linear infinite;
+}
+.m-orbit {
+  animation: m-spin 1.6s linear infinite;
+}
+@keyframes m-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.m-beat {
+  animation: m-beat 0.7s ease-in-out infinite;
+}
+@keyframes m-beat {
+  30% {
+    transform: scale(1.18);
+  }
+  60% {
+    transform: scale(0.96);
+  }
+}
+.m-twinkle {
+  animation: m-twinkle 1.4s ease-in-out infinite;
+}
+@keyframes m-twinkle {
+  50% {
+    transform: rotate(14deg) scale(1.12);
+  }
+}
+.m-snore {
+  animation: m-snore 4.2s ease-in-out infinite;
+}
+@keyframes m-snore {
+  50% {
+    transform: scale(1.25, 1.4);
+  }
 }
 .m-sweat {
   animation: drip 1.6s ease-in infinite;
@@ -574,6 +609,18 @@ p {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.b3-tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.b3-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 55%);
 }
 .b3-gloss {
   position: absolute;
@@ -765,12 +812,60 @@ p {
   transition: background 0.5s, transform 0.2s var(--spring);
 }
 .hero-mascot {
+  position: relative;
   display: flex;
   justify-content: center;
   margin-top: -6px;
   margin-bottom: -40px;
   filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.15));
   animation: pop-in 0.7s var(--spring);
+}
+.lumi-bubble {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  left: 4%;
+  max-width: 48%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 20px 20px 20px 6px;
+  background: #fff;
+  color: #141414;
+  font-weight: 700;
+  font-size: 0.86rem;
+  line-height: 1.3;
+  text-align: left;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transform-origin: 90% 100%;
+  animation: bubble-in 0.45s var(--spring);
+}
+.lumi-bubble::after {
+  content: '';
+  position: absolute;
+  right: -9px;
+  bottom: 10px;
+  border: 9px solid transparent;
+  border-left-color: #fff;
+  border-right: 0;
+}
+.lumi-bubble .caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: currentColor;
+  opacity: 0;
+}
+.lumi-bubble.typing .caret {
+  opacity: 1;
+}
+@keyframes bubble-in {
+  from {
+    transform: scale(0.6) translateY(10px);
+    opacity: 0;
+  }
 }
 @keyframes pop-in {
   from {

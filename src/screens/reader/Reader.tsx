@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { Books, Cache, Contents, Highlights, Sessions, uid } from '../../lib/db'
 import { getSettings, useLive, useSettings } from '../../lib/store'
+import { HARD_FOR, paragraphGrade } from '../../lib/readability'
 import { back, go, hashQuery } from '../../lib/router'
 import { AiError, translateBatch, type BookContext } from '../../lib/ai'
 import { SessionTracker, dayKey, minutesByDay, averageWpm, minutesFor } from '../../lib/stats'
@@ -29,7 +30,7 @@ import { chunks, speak, stopSpeaking } from '../../lib/tts'
 import { currentSoundscape, stopAll as stopAmbient, type Soundscape } from '../../lib/ambient'
 import { setStatusBar, tap } from '../../lib/native'
 import { Confetti, toast } from '../../components/ui'
-import { Mascot } from '../../components/Mascot'
+import { Mascot, type MascotMood } from '../../components/Mascot'
 import type { BookContent, BookMeta, Highlight, HighlightColor, Position } from '../../lib/types'
 import { flash, indexBlocks, offsetOf, rangeFromOffsets, textOf, unwrap, wordAt, wrapOffsets } from './dom'
 import {
@@ -79,6 +80,14 @@ export default function Reader({ id }: { id: string }) {
   const [page, setPage] = useState(0)
   const [pages, setPages] = useState(1)
   const [chrome, setChrome] = useState(true)
+  const turnRef = useRef<HTMLDivElement>(null)
+  const [lumiMood, setLumiMood] = useState<MascotMood | null>(null)
+  const lumiT = useRef(0)
+  const react = (m: MascotMood, ms = 1600) => {
+    setLumiMood(m)
+    clearTimeout(lumiT.current)
+    lumiT.current = window.setTimeout(() => setLumiMood(null), ms)
+  }
   const chromeRef = useRef(chrome)
   chromeRef.current = chrome
   const touched = useRef(false)
@@ -91,7 +100,7 @@ export default function Reader({ id }: { id: string }) {
   const [sheet, setSheet] = useState<SheetName | null>(null)
   const [wordHit, setWordHit] = useState<{ word: string; sentence: string } | null>(null)
   const [sel, setSel] = useState<Sel | null>(null)
-  const [tr, setTr] = useState<{ text: string; before?: string; mode: 'rasa' | 'jelas'; sel?: Sel } | null>(null)
+  const [tr, setTr] = useState<{ text: string; before?: string; mode: 'rasa' | 'jelas' | 'mudah'; sel?: Sel } | null>(null)
   const [bilingual, setBilingual] = useState(false)
   const [ttsOn, setTtsOn] = useState(false)
   const [ttsPlaying, setTtsPlaying] = useState(false)
@@ -225,8 +234,24 @@ export default function Reader({ id }: { id: string }) {
     (p: number, animate = true) => {
       const art = artRef.current
       if (!art) return
+      const old = st.current.page
       st.current.page = p
       setPage(p)
+      // a soft page edge sweeps across, like paper turning
+      const band = turnRef.current
+      if (animate && p !== old && band?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const W = st.current.W
+        const dir = p > old ? 1 : -1
+        band.style.transform = dir > 0 ? 'none' : 'scaleX(-1)'
+        band.animate(
+          [
+            { translate: `${dir > 0 ? W : -90}px 0`, opacity: 0 },
+            { opacity: 1, offset: 0.25 },
+            { translate: `${dir > 0 ? -90 : W}px 0`, opacity: 0 },
+          ],
+          { duration: 560, easing: 'cubic-bezier(.25,.8,.3,1)' },
+        )
+      }
       art.style.transition = animate ? 'transform .42s cubic-bezier(.2,.85,.25,1)' : 'none'
       art.style.transform = `translate3d(${-p * st.current.W}px,0,0)`
       commit()
@@ -349,6 +374,7 @@ export default function Reader({ id }: { id: string }) {
       }
     })
     blocks.current = indexBlocks(art)
+    markHard(art)
     paintHighlights()
     const stopFigs = book?.format === 'pdf' ? hydratePdfFigures(art, id, scheduleRelayout) : () => {}
     if (!paged && vpRef.current) vpRef.current.scrollTop = 0
@@ -496,6 +522,15 @@ export default function Reader({ id }: { id: string }) {
     tracker.current?.ping()
     if (window.getSelection()?.toString()) return
     const target = e.target as HTMLElement
+    const dot = target.closest<HTMLElement>('.hard-dot')
+    if (dot) {
+      const block = dot.parentElement!
+      const start = offsetOf(artRef.current!, block, 0)
+      tap('light')
+      setTr({ text: textOf(block).trim(), before: contextBefore(start), mode: 'mudah' })
+      setSheet('translate')
+      return
+    }
     const mark = target.closest<HTMLElement>('mark.hl')
     if (mark) {
       const h = highlights.find((x) => x.id === mark.dataset.hid)
@@ -594,6 +629,30 @@ export default function Reader({ id }: { id: string }) {
     setSel(null)
   }
 
+  /** ✦ radar: flag paragraphs that are probably above the reader's English level */
+  const markHard = (art: HTMLElement) => {
+    const cfg = getSettings()
+    if (!cfg.hardRadar || book?.isComic) return
+    const limit = HARD_FOR[cfg.englishLevel] ?? 9.5
+    art.querySelectorAll<HTMLElement>('[data-pi]').forEach((el) => {
+      if (!/^(P|BLOCKQUOTE|LI)$/.test(el.tagName) || el.querySelector('.hard-dot')) return
+      const g = paragraphGrade(el.textContent || '')
+      if (g === undefined || g <= limit) return
+      const d = document.createElement('span')
+      d.className = 'hard-dot'
+      d.dataset.ui = '1'
+      d.title = 'Paragraf sulit — ketuk untuk versi mudah'
+      el.prepend(d)
+    })
+  }
+  useEffect(() => {
+    const art = artRef.current
+    if (!art) return
+    art.querySelectorAll('.hard-dot').forEach((d) => d.remove())
+    markHard(art)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.hardRadar, s.englishLevel])
+
   const contextBefore = (start: number) => {
     const art = artRef.current
     if (!art) return ''
@@ -605,6 +664,7 @@ export default function Reader({ id }: { id: string }) {
     if (!x || !book) return null
     const h: Highlight = { id: uid(), bookId: book.id, chapter: st.current.chapter, start: x.start, end: x.end, text: x.text, color, note, createdAt: Date.now() }
     await Highlights.put(h)
+    react('love')
     tap('medium')
     clearSel()
     return h
@@ -880,6 +940,7 @@ export default function Reader({ id }: { id: string }) {
           onScroll={onScroll}
         >
           <article className="r-content" ref={artRef} lang={book.language || 'en'} />
+          {paged && <div className="r-turn" ref={turnRef} />}
           {!paged && (
             <div className="r-scroll-end">
               <button className="pill-btn" onClick={() => setChEnd(true)}>
@@ -923,7 +984,7 @@ export default function Reader({ id }: { id: string }) {
           </button>
           <button className="r-tool lumi" onClick={() => (setPreset(undefined), setSheet('companion'))} disabled={book.isComic}>
             <span className="lumi-face">
-              <Mascot shape="cloud" color="#F05A28" mood="happy" size={40} shadow={false} track={false} />
+              <Mascot shape="cloud" color="#F05A28" mood={lumiMood || (sheet === 'word' || sheet === 'translate' ? 'think' : 'calm')} size={40} shadow={false} arms={false} nap />
             </span>
             <span>Tanya Lumi</span>
           </button>
@@ -1033,7 +1094,7 @@ export default function Reader({ id }: { id: string }) {
       {/* TTS player */}
       {ttsOn && (
         <div className="tts-bar">
-          <Mascot shape="blob" color="#FFD93B" mood={ttsPlaying ? 'happy' : 'calm'} size={42} shadow={false} track={false} className={ttsPlaying ? 'singing' : ''} />
+          <Mascot shape="blob" color="#FFD93B" mood={ttsPlaying ? 'happy' : 'calm'} size={42} shadow={false} track={false} arms={false} talking={ttsPlaying} />
           <button onClick={() => ttsRun(Math.max(0, tts.current.pi - 1))} aria-label="Paragraf sebelumnya">
             <SkipBack size={20} />
           </button>

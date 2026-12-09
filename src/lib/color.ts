@@ -93,7 +93,9 @@ export async function colorFromCover(blob: Blob): Promise<string> {
 
 /** Is a hex color light (so text on it should be dark)? */
 export function isLight(hex: string) {
-  const n = parseInt(hex.slice(1), 16)
+  let h = hex.replace('#', '')
+  if (h.length === 3) h = h.replace(/./g, (c) => c + c)
+  const n = parseInt(h.slice(0, 6), 16)
   const r = (n >> 16) & 255
   const g = (n >> 8) & 255
   const b = n & 255
@@ -101,7 +103,9 @@ export function isLight(hex: string) {
 }
 
 export function shade(hex: string, amt: number) {
-  const n = parseInt(hex.slice(1), 16)
+  let h = hex.replace('#', '')
+  if (h.length === 3) h = h.replace(/./g, (c) => c + c)
+  const n = parseInt(h.slice(0, 6), 16)
   const f = (v: number) => Math.max(0, Math.min(255, Math.round(v + 255 * amt)))
   const r = f((n >> 16) & 255)
   const g = f((n >> 8) & 255)

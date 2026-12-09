@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Flame, Play, Settings as Cog, Sparkles } from 'lucide-react'
 import { Books, Sessions, Vocab } from '../lib/db'
 import { setSettings, useLive, useSettings, type Mood } from '../lib/store'
@@ -21,6 +21,23 @@ export const MOODS: Record<
   ngantuk: { label: 'Ngantuk', bg: '#6B4EFF', fg: '#ffffff', body: '#8EC9FF', shape: 'blob', face: 'sleepy', headline: 'BACA SEBELUM TIDUR?', hint: 'Tema malam & suara hujan. Lumi ingatkan posisi terakhirmu.' },
   galau: { label: 'Galau', bg: '#8EC9FF', fg: '#141414', body: '#6B4EFF', shape: 'drop', face: 'sad', headline: 'GALAU? BUKU NGERTI KOK', hint: 'Kadang cerita orang lain bikin hati lebih ringan.' },
   petualang: { label: 'Petualang', bg: '#22B35E', fg: '#ffffff', body: '#FFD93B', shape: 'mountain', face: 'star', headline: 'SIAP PETUALANGAN BARU!', hint: 'Mulai buku yang belum pernah kamu buka.', headband: true },
+}
+
+/** Types a line out letter by letter (Lumi "speaks" while it types) */
+function useTypewriter(text: string) {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    setN(0)
+    if (!text) return
+    let i = 0
+    const t = window.setInterval(() => {
+      i += 1
+      setN(i)
+      if (i >= text.length) clearInterval(t)
+    }, 32)
+    return () => clearInterval(t)
+  }, [text])
+  return { shown: text.slice(0, n), typing: n < text.length }
 }
 
 function suggest(mood: Mood, books: BookMeta[]): BookMeta | undefined {
@@ -62,6 +79,31 @@ export default function Home() {
 
   const leftInBook = current ? minutesFor((1 - current.progress) * current.totalChars, wpm) : 0
 
+  // what Lumi wants to tell you right now, most urgent first
+  const scheduledToday = s.schedule[(new Date().getDay() + 6) % 7]
+  const lines = useMemo(() => {
+    const out: string[] = []
+    const nm = s.name ? `, ${s.name}` : ''
+    if (todayMin >= s.dailyGoal) out.push(`Target hari ini beres${nm}! Aku bangga banget 🎉`)
+    else if (streak > 0 && scheduledToday && todayMin === 0 && hour >= 17) out.push(`Streak ${streak} harimu nungguin! 5 menit aja yuk 🔥`)
+    if (!books.length) out.push('Kasih aku buku dong... aku lapar 📚')
+    if (current && current.progress > 0.6) out.push(`Tinggal ±${fmtDuration(leftInBook)} lagi buat namatin “${current.title}”!`)
+    if (due) out.push(`${due} kata lagi kangen kamu. Ulang sebentar?`)
+    if (hour >= 22 || hour < 4) out.push('Udah malam... satu bab, terus tidur ya 🌙')
+    else if (current) out.push(`Lanjut “${current.title}”? Aku ingat halamanmu kok.`)
+    out.push(
+      'Usap aku pelan-pelan deh 🥰',
+      'Tap kata apa pun di buku, aku kasih artinya sesuai konteks.',
+      'Pilih kalimat → Terjemah → “Rasa Asli”. Gaya penulisnya tetap kerasa!',
+      'Coba guncang HP-mu... eh, jangan keras-keras 😵',
+      'Kalau kalimatnya ruwet, cari tanda ✦ di pinggir paragraf.',
+    )
+    return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [books.length, current?.id, due, todayMin, streak, s.name])
+  const [line, setLine] = useState(0)
+  const say = useTypewriter(lines[line % lines.length] || '')
+
   return (
     <div className="screen home">
       <section className="hero" style={{ background: md.bg, color: md.fg }}>
@@ -72,7 +114,21 @@ export default function Home() {
           </button>
         </header>
         <div className="hero-mascot">
-          <Mascot shape={md.shape} color={md.body} mood={mood ? md.face : 'calm'} size="min(72vw, 330px)" headband={md.headband} shadow={false} />
+          <div className={`lumi-bubble ${say.typing ? 'typing' : ''}`} key={line} onClick={() => setLine((l) => l + 1)}>
+            {say.shown}
+            <span className="caret" />
+          </div>
+          <Mascot
+            shape={md.shape}
+            color={md.body}
+            mood={mood ? md.face : 'calm'}
+            size="min(72vw, 330px)"
+            headband={md.headband}
+            shadow={false}
+            talking={say.typing}
+            nap
+            onTap={() => setLine((l) => l + 1)}
+          />
         </div>
         <h1 className="mega hero-title">{mood ? md.headline : `${greet}${s.name ? ', ' + s.name.toUpperCase() : ''}! LAGI MOOD APA?`}</h1>
         <p className="hero-date">{mood ? md.hint : dateStr}</p>

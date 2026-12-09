@@ -506,6 +506,7 @@ export function AppearanceSheet({ open, onClose, isPdf, pdfOriginal, setPdfOrigi
           <Toggle label="Mode halaman" sub="Geser seperti buku" on={s.paged} set={(v) => setSettings({ paged: v })} />
           <Toggle label="Rata kiri-kanan" on={s.justify} set={(v) => setSettings({ justify: v })} />
           <Toggle label="Tap kata = arti" sub="Ketuk kata untuk kamus" on={s.tapToDefine} set={(v) => setSettings({ tapToDefine: v })} />
+          <Toggle label="Radar kalimat sulit ✦" sub="Tandai paragraf di atas levelmu" on={s.hardRadar} set={(v) => setSettings({ hardRadar: v })} />
           {isPdf && <Toggle label="Tata letak asli PDF" sub="Untuk gambar & tabel" on={pdfOriginal} set={setPdfOriginal} />}
         </div>
       </div>

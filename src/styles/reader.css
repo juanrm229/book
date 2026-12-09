@@ -597,14 +597,6 @@ mark.hl.pulse {
   font-weight: 800;
   font-size: 0.85rem;
 }
-.mascot.singing .m-body {
-  animation: sing 0.5s ease-in-out infinite;
-}
-@keyframes sing {
-  50% {
-    transform: scale(1.06, 0.94) rotate(-3deg);
-  }
-}
 
 /* ----------------------------- sheets (reader tone) ----------------------------- */
 .tone-reader .sheet {
@@ -1177,4 +1169,60 @@ mark.hl.pulse {
 }
 .reader .round-btn.light {
   background: #fff;
+}
+
+/* ----------------------------- ✦ hard-paragraph radar ----------------------------- */
+.r-content [data-pi]:has(> .hard-dot) {
+  position: relative;
+}
+.hard-dot {
+  position: absolute;
+  left: calc(var(--m) * -1 + 2px);
+  top: 0.15em;
+  width: calc(var(--m) - 4px);
+  min-width: 16px;
+  height: 1.4em;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--r-accent);
+  font: 800 13px/1 var(--display, sans-serif);
+  text-indent: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hard-dot::before {
+  content: '✦';
+  animation: hard-glow 2.8s ease-in-out infinite;
+}
+@keyframes hard-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(20deg);
+  }
+}
+.focus-mode .hard-dot {
+  display: none;
+}
+
+/* page edge sweep on turn */
+.r-turn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 90px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.07) 45%, rgba(0, 0, 0, 0.16) 62%, rgba(255, 255, 255, 0.35) 66%, transparent 100%);
+  mix-blend-mode: multiply;
+}
+.theme-night .r-turn {
+  mix-blend-mode: normal;
+  background: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.25) 55%, rgba(255, 255, 255, 0.08) 66%, transparent 100%);
 }

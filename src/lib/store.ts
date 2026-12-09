@@ -28,6 +28,7 @@ export interface Settings {
   justify: boolean
   paged: boolean
   tapToDefine: boolean
+  hardRadar: boolean
   translateStyle: 'rasa' | 'santai' | 'harfiah'
   mood?: Mood
   moodDate?: string
@@ -51,6 +52,7 @@ const DEFAULTS: Settings = {
   justify: false,
   paged: true,
   tapToDefine: true,
+  hardRadar: true,
   translateStyle: 'rasa',
 }
 

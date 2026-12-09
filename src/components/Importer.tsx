@@ -116,7 +116,7 @@ export function ImporterHost() {
           <div className={`import-overlay ${dragging ? 'is-drag' : ''}`}>
             <div className="import-card">
               <div className={`import-mascot ${st.done ? 'yum' : 'chomp'}`}>
-                <Mascot shape="cloud" color="#FFD93B" mood={st.error ? 'sad' : st.done ? 'star' : dragging ? 'surprised' : 'happy'} size={170} />
+                <Mascot shape="cloud" color="#FFD93B" mood={st.error ? 'sad' : st.done ? 'star' : dragging ? 'surprised' : 'happy'} size={170} talking={!dragging && !st.done && !st.error} />
                 {!dragging && !st.done && !st.error && <div className="import-book-fly" />}
               </div>
               <h2 className="display">{dragging ? 'Lepas di sini!' : st.error ? 'Waduh…' : st.done ? 'Masuk rak!' : 'Nyam nyam…'}</h2>

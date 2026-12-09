@@ -9,6 +9,26 @@ export function readingGrade(text: string) {
   return Math.max(1, Math.min(18, Math.round(g * 10) / 10))
 }
 
+/** Grade for a single paragraph (needs fewer words than readingGrade) */
+export function paragraphGrade(text: string) {
+  const words = text.match(/[A-Za-zÀ-ÿ'’]+/g) || []
+  if (words.length < 14) return undefined
+  const sentences = Math.max(1, (text.match(/[.!?;]+(?:[\s"”’)]|$)/g) || []).length)
+  let syll = 0
+  let long = 0
+  for (const w of words) {
+    const n = syllables(w)
+    syll += n
+    if (n >= 3) long++
+  }
+  const g = 0.39 * (words.length / sentences) + 11.8 * (syll / words.length) - 15.59
+  // dense vocabulary pushes it up a little more than FK alone would
+  return g + (long / words.length > 0.2 ? 1.5 : 0)
+}
+
+/** Paragraph grade above which a reader at this CEFR level probably struggles */
+export const HARD_FOR: Record<string, number> = { A2: 7, B1: 9.5, B2: 12, C1: 14.5 }
+
 function syllables(word: string) {
   const w = word.toLowerCase().replace(/[^a-z]/g, '')
   if (w.length <= 3) return 1

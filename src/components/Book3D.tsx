@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { blobUrl } from '../lib/store'
 import { isLight, shade } from '../lib/color'
 import type { BookMeta } from '../lib/types'
-import { Mascot, shapeFor } from './Mascot'
+import { Mascot, shapeFor, world } from './Mascot'
 
 /** Poster-style cover for books that ship without one */
 export function GeneratedCover({ book, compact = false }: { book: Pick<BookMeta, 'id' | 'title' | 'author' | 'color'>; compact?: boolean }) {
@@ -68,6 +68,46 @@ export function Book3D({ book, width = 180, angle = -28, interactive = true, flo
     anim.current = requestAnimationFrame(step)
   }
   useEffect(() => () => cancelAnimationFrame(anim.current), [])
+
+  // the whole book leans toward your finger / follows the phone's tilt, with a moving glare
+  const tiltRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = tiltRef.current
+    if (!el || !interactive || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0
+    let on = false
+    const cur = { x: 0, y: 0 }
+    const loop = () => {
+      raf = 0
+      const r = el.getBoundingClientRect()
+      let tx = 0
+      let ty = 0
+      if (!drag.current) {
+        if (performance.now() - world.t < 4000) {
+          tx = Math.max(-1, Math.min(1, (world.x - (r.left + r.width / 2)) / 320))
+          ty = Math.max(-1, Math.min(1, (world.y - (r.top + r.height / 2)) / 420))
+        } else if (world.tilt) {
+          tx = world.tilt.x
+          ty = world.tilt.y
+        }
+      }
+      cur.x += (tx - cur.x) * 0.08
+      cur.y += (ty - cur.y) * 0.08
+      el.style.transform = `rotateY(${(cur.x * 14).toFixed(2)}deg) rotateX(${(-cur.y * 10).toFixed(2)}deg)`
+      el.style.setProperty('--gx', `${(50 + cur.x * 45).toFixed(1)}%`)
+      el.style.setProperty('--gy', `${(30 + cur.y * 40).toFixed(1)}%`)
+      if (on) raf = requestAnimationFrame(loop)
+    }
+    const io = new IntersectionObserver(([e]) => {
+      on = e.isIntersecting
+      if (on && !raf) raf = requestAnimationFrame(loop)
+    })
+    io.observe(el)
+    return () => {
+      io.disconnect()
+      cancelAnimationFrame(raf)
+    }
+  }, [interactive])
   useEffect(() => setRot({ y: angle, x: 8 }), [angle])
 
   const style = {
@@ -115,11 +155,13 @@ export function Book3D({ book, width = 180, angle = -28, interactive = true, flo
           : undefined
       }
     >
+      <div className="b3-tilt" ref={tiltRef}>
       <div className="b3" style={style}>
         <div className="b3-face b3-pages-front" />
         <div className="b3-face b3-cover">
           {url ? <img src={url} alt="" draggable={false} /> : <GeneratedCover book={book} />}
           <div className="b3-gloss" />
+          {interactive && <div className="b3-glare" />}
         </div>
         <div className="b3-face b3-back" />
         <div className="b3-face b3-spine">
@@ -128,6 +170,7 @@ export function Book3D({ book, width = 180, angle = -28, interactive = true, flo
         <div className="b3-face b3-edge" />
         <div className="b3-face b3-top" />
         <div className="b3-face b3-bottom" />
+      </div>
       </div>
       <div className="b3-shadow" />
     </div>
