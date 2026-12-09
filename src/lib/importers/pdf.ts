@@ -1,6 +1,6 @@
 import * as pdfjs from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { escapeHtml } from './sanitize'
+import { escapeHtml, splitByHeadings } from './sanitize'
 import type { ParsedBook } from './index'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
@@ -31,8 +31,15 @@ interface Line {
 
 type TextItemLike = { str: string; transform: number[]; width: number; height: number; hasEOL?: boolean }
 
-/** Turn the positioned text items of one page into paragraphs */
-function pageToParagraphs(items: TextItemLike[]): string[] {
+type Para = { text: string; head?: boolean }
+
+const median = (xs: number[]) => {
+  const a = [...xs].sort((x, y) => x - y)
+  return a[Math.floor(a.length / 2)] || 0
+}
+
+/** Turn the positioned text items of one page into paragraphs (big short lines become headings) */
+function pageToParagraphs(items: TextItemLike[], bodyH: number): Para[] {
   const lines: Line[] = []
   let cur: Line | null = null
   for (const it of items) {
@@ -66,6 +73,10 @@ function pageToParagraphs(items: TextItemLike[]): string[] {
   })
   if (!clean.length) return []
 
+  const pageH = clean.length >= 6 ? median(clean.map((l) => l.h)) : 0
+  const baseH = pageH && bodyH ? Math.min(pageH, bodyH) : pageH || bodyH || 10
+  const isHead = (l: Line) => l.h >= baseH * 1.3 && l.text.trim().length < 100
+
   const gaps: number[] = []
   for (let i = 1; i < clean.length; i++) {
     const g = clean[i - 1].y - clean[i].y
@@ -76,11 +87,19 @@ function pageToParagraphs(items: TextItemLike[]): string[] {
   const maxW = Math.max(...clean.map((l) => l.w))
   const minX = Math.min(...clean.map((l) => l.x))
 
-  const paras: string[] = []
+  const paras: Para[] = []
   let buf = ''
   for (let i = 0; i < clean.length; i++) {
     const l = clean[i]
     const t = l.text.replace(/\s+/g, ' ').trim()
+    if (isHead(l)) {
+      if (buf) paras.push({ text: buf })
+      buf = ''
+      const prev = paras[paras.length - 1]
+      if (prev?.head && i > 0 && isHead(clean[i - 1])) prev.text += ' ' + t
+      else paras.push({ text: t, head: true })
+      continue
+    }
     if (!buf) buf = t
     else if (buf.endsWith('-') && /^[a-z]/.test(t)) buf = buf.slice(0, -1) + t
     else buf += ' ' + t
@@ -90,12 +109,12 @@ function pageToParagraphs(items: TextItemLike[]): string[] {
     const shortLine = l.w < maxW * 0.72 && /[.!?:"”’)]$/.test(t)
     const indented = next.x > minX + 8 && next.x - minX < maxW * 0.2
     const bigGap = gap > med * 1.45 || gap < 0
-    if (bigGap || shortLine || (indented && /[.!?"”]$/.test(t))) {
-      paras.push(buf)
+    if (bigGap || shortLine || isHead(next) || (indented && /[.!?"”]$/.test(t))) {
+      paras.push({ text: buf })
       buf = ''
     }
   }
-  if (buf) paras.push(buf)
+  if (buf) paras.push({ text: buf })
   return paras
 }
 
@@ -123,7 +142,8 @@ export async function parsePdf(buf: ArrayBuffer, onProgress?: (p: number) => voi
   } catch {
     bounds = []
   }
-  if (bounds.length < 2) {
+  const fromOutline = bounds.length >= 2
+  if (!fromOutline) {
     bounds = []
     const step = n > 60 ? 15 : 10
     for (let p = 1; p <= n; p += step) bounds.push({ page: p, title: `Halaman ${p}–${Math.min(n, p + step - 1)}` })
@@ -132,28 +152,42 @@ export async function parsePdf(buf: ArrayBuffer, onProgress?: (p: number) => voi
   }
 
   const pageHtml: string[] = []
+  const heights: number[] = []
   let textPages = 0
+  let headCount = 0
   for (let p = 1; p <= n; p++) {
     const page = await doc.getPage(p)
     const tc = await page.getTextContent()
-    const paras = pageToParagraphs(tc.items as TextItemLike[])
-    const chars = paras.join('').length
+    const items = (tc.items as TextItemLike[]).filter((it) => 'str' in it && it.str.trim())
+    for (const it of items.slice(0, 200)) heights.push(Math.abs(it.transform[3]) || it.height || 10)
+    const paras = pageToParagraphs(tc.items as TextItemLike[], heights.length > 30 ? median(heights) : 0)
+    const chars = paras.reduce((a, x) => a + x.text.length, 0)
     let html = `<div class="pdf-page-mark" data-page="${p}" data-ui="1"></div>`
     if (chars < 40) {
       html += `<figure class="pdf-figure" data-pdfpage="${p}"></figure>`
     } else {
       textPages++
-      html += paras.map((t) => `<p>${escapeHtml(t)}</p>`).join('')
+      html += paras
+        .map((x) => {
+          if (!x.head) return `<p>${escapeHtml(x.text)}</p>`
+          headCount++
+          return `<h2 data-page="${p}">${escapeHtml(x.text)}</h2>`
+        })
+        .join('')
     }
     pageHtml.push(html)
     page.cleanup()
     onProgress?.(p / n)
   }
 
-  const chapters = bounds.map((b, i) => {
-    const end = (bounds[i + 1]?.page ?? n + 1) - 1
-    return { title: b.title, html: pageHtml.slice(b.page - 1, end).join('') }
-  })
+  // no outline: real headings make better chapters than page ranges
+  const chapters =
+    !fromOutline && headCount >= 2 && headCount <= Math.max(3, n * 1.5)
+      ? splitByHeadings(pageHtml.join(''), 'Pembuka')
+      : bounds.map((b, i) => {
+          const end = (bounds[i + 1]?.page ?? n + 1) - 1
+          return { title: b.title, html: pageHtml.slice(b.page - 1, end).join('') }
+        })
 
   // cover from page 1
   let cover: Blob | undefined

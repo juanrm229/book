@@ -91,7 +91,7 @@ export default function BookDetail({ id }: { id: string }) {
           </div>
           <div className="fact" style={{ background: '#FFD93B' }}>
             <b>{fmtDuration(total)}</b>
-            <small>total baca</small>
+            <small>estimasi total</small>
           </div>
           <div className="fact diff" style={{ background: ['#C6F432', '#8EC9FF', '#FF8A73', '#FF5DB1'][diff.level] }}>
             <div className="fact-mascot">

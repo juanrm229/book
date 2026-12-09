@@ -81,6 +81,13 @@ export default function Reader({ id }: { id: string }) {
   const [chrome, setChrome] = useState(true)
   const chromeRef = useRef(chrome)
   chromeRef.current = chrome
+  const touched = useRef(false)
+  // show the controls on open, then get out of the way unless the reader used them
+  useEffect(() => {
+    touched.current = false
+    const t = setTimeout(() => !touched.current && setChrome(false), 3200)
+    return () => clearTimeout(t)
+  }, [id])
   const [sheet, setSheet] = useState<SheetName | null>(null)
   const [wordHit, setWordHit] = useState<{ word: string; sentence: string } | null>(null)
   const [sel, setSel] = useState<Sel | null>(null)
@@ -485,6 +492,7 @@ export default function Reader({ id }: { id: string }) {
   }
 
   const handleTap = (e: React.PointerEvent) => {
+    touched.current = true
     tracker.current?.ping()
     if (window.getSelection()?.toString()) return
     const target = e.target as HTMLElement
@@ -821,7 +829,7 @@ export default function Reader({ id }: { id: string }) {
   return (
     <div className={`reader theme-${s.theme} ${paged ? 'paged' : 'scroll'} ${chrome ? 'chrome-on' : ''} ${focus ? 'focus-mode' : ''} ${book.isComic ? 'comic' : ''}`} style={style}>
       {/* top chrome */}
-      <header className="r-top">
+      <header className="r-top" onPointerDown={() => (touched.current = true)}>
         <button className="r-icon" onClick={() => back(`book/${book.id}`)} aria-label="Kembali">
           <ArrowLeft size={22} />
         </button>
@@ -890,7 +898,7 @@ export default function Reader({ id }: { id: string }) {
       </div>
 
       {/* bottom chrome */}
-      <footer className="r-bottom">
+      <footer className="r-bottom" onPointerDown={() => (touched.current = true)}>
         <div className="r-progress">
           <input
             type="range"
